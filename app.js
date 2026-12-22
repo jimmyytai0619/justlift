@@ -1,4 +1,5 @@
 import { mergeData, cleanEntry } from './merge.js';
+import { GYMS, WILD, lowest, rankOf, gradeAt, topRank } from './gyms.js';
 import { AREAS, MACHINES, SKILLS, SKILL_INFO, SKILL_AREAS, STYLES, STYLE_INFO, STYLE_GROUPS, mPic } from './exercises.js';
 
 /* ---------- helpers ---------- */
@@ -28,19 +29,20 @@ const weeks = d => (d < 14 ? `${d} days` : `${Math.floor(d / 7)} weeks`);
 const machineFor = name => MACHINES.find(m => gymKey(m.n) === gymKey(name));
 
 const skillName = k => (SKILL_INFO[k].name || SKILLS[k].name).replace(/-/g, '\u2011'); // hyphens that never split a word
-const FONT = { '-1': '3', 0: '4', 1: '5', 2: '5+', 3: '6A', 4: '6B', 5: '6C', 6: '7A', 7: '7A+', 8: '7B', 9: '7C', 10: '7C+', 11: '8A', 12: '8A+', 13: '8B', 14: '8B+', 15: '8C', 16: '8C+', 17: '9A' };
-const vName = g => (g < 0 ? 'VB' : `V${g}`);
+const placeId = e => (GYMS[e.gym] ? e.gym : 'v'); // climbs from before gyms were added use V grades
+const gName = (id, rank) => gradeAt(id, rank).n;
+const placeName = e => (placeId(e) === 'v' ? '' : `${GYMS[e.gym].name}${GYMS[e.gym].branches[e.br] ? ', ' + GYMS[e.gym].branches[e.br] : ''}`);
 const RES = { flash: 'first try', send: 'finished', try: 'not finished' };
 const ico = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const RES_ICO = { flash: ico('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'), send: ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), try: ico('<path d="M7 7l10 10M17 7 7 17"/>') };
-const climbChip = e => `<button type="button" data-del="${esc(e.id)}" class="r-${e.r}" aria-label="Remove ${vName(e.g)} ${RES[e.r]}">${vName(e.g)} ${RES_ICO[e.r]}</button>`;
+const climbChip = e => `<button type="button" data-del="${esc(e.id)}" class="r-${e.r}" aria-label="Remove ${gName(placeId(e), e.g)} ${RES[e.r]}">${gName(placeId(e), e.g)} ${RES_ICO[e.r]}</button>`;
 const setTxt = e => (e.kg > 0 ? `${e.kg}kg${isHelp(e.ex) ? ' help' : ''} × ${repsTxt(e.reps)}` : repsTxt(e.reps));
 const repsTxt = n => `${n} rep${n === 1 ? '' : 's'}`;
 const setsTxt = n => `${n} set${n === 1 ? '' : 's'}`;
 const isSend = e => e.r === 'flash' || e.r === 'send';
 
 /* ---------- storage ---------- */
-const blank = () => ({ entries: [], deleted: {}, lastBackup: 0, seenWelcome: false, sport: 'gym', pSport: 'gym', workouts: [], run: null });
+const blank = () => ({ entries: [], deleted: {}, lastBackup: 0, seenWelcome: false, sport: 'gym', pSport: 'gym', workouts: [], run: null, place: null });
 function load() {
   let raw = null;
   try {
@@ -695,16 +697,37 @@ function saveCali(ev) {
 /* ---------- CLIMB form ---------- */
 let climbRes = 'send';
 let getStyle;
-function saveClimb(g) {
+function saveClimb(k) {
   rollDay();
   const d = pickedDate('#k-date');
-  if (!d) return;
-  const prevBest = Math.max(-2, ...climbEntries().filter(isSend).map(e => e.g));
-  const st = getStyle();
-  const e = addEntry({ s: 'climb', d, g, r: climbRes, st: st || null });
-  const label = `${vName(g)}, ${RES[climbRes]}`;
-  if (isSend(e) && g > prevBest && prevBest > -2) toast(`Hardest climb ever: ${vName(g)}!`, 'Undo', () => deleteEntry(e.id));
-  else toast(`Saved: ${label}`, 'Undo', () => deleteEntry(e.id));
+  if (!d || !db.place) return;
+  const { gym, br } = db.place, g = rankOf(gym, k), at = gym === 'v' ? '' : ` at ${GYMS[gym].name}`;
+  const prevBest = hardestOf(climbEntries().filter(e => placeId(e) === gym));
+  const e = addEntry({ s: 'climb', d, g, r: climbRes, st: getStyle() || null, ...(gym === 'v' ? {} : { gym, br, k }) });
+  if (isSend(e) && g > prevBest && prevBest > -2) toast(`Hardest climb ever${at}: ${gName(gym, g)}!`, 'Undo', () => deleteEntry(e.id));
+  else toast(`Saved: ${gName(gym, g)}${at}, ${RES[climbRes]}`, 'Undo', () => deleteEntry(e.id));
+}
+// Where you climb: one tap picks the gym and the branch, and the app remembers it.
+const dotsPic = n => `<svg class="dots" viewBox="0 0 40 22" aria-hidden="true">${Array.from({ length: n }, (_, i) => {
+  const rows = Math.ceil(n / 4), row = Math.floor(i / 4), inRow = Math.min(4, n - row * 4);
+  return `<circle cx="${20 + (i % 4 - (inRow - 1) / 2) * 8}" cy="${11 + (row - (rows - 1) / 2) * 8}" r="2.6"/>`;
+}).join('')}</svg>`;
+function renderPlace(open = !db.place) {
+  const p = db.place, gym = p && GYMS[p.gym], btn = $('#k-where');
+  open = open || !p;
+  btn.classList.toggle('hidden', !p);
+  btn.setAttribute('aria-expanded', open);
+  $('#k-title').classList.toggle('hidden', !!p);
+  $('#k-places').classList.toggle('hidden', !open);
+  $('#k-rest').classList.toggle('hidden', open);
+  if (open) $('#k-places').innerHTML = Object.entries(GYMS).map(([id, g]) => `<div class="place"><h3>${g.name}</h3><div class="chips wrap">${Object.entries(g.branches).map(([b, n]) =>
+    `<button type="button" data-g="${id}" data-b="${b}" class="${p && p.gym === id && p.br === b ? 'on' : ''}">${n}</button>`).join('')}</div></div>`).join('');
+  if (!p) return;
+  btn.innerHTML = `<span><b>${gym.name}</b><small>${gym.branches[p.br]}</small></span><em>${open ? 'Close' : 'Change'}</em>`;
+  $('#k-grades').className = 'grades' + (p.gym === 'v' ? '' : ' own');
+  $('#k-grades').innerHTML = gym.grades.map(x =>
+    `<button type="button" data-k="${x.k}">${x.c ? `<i class="tape" style="background:${x.c}"></i>` : x.dots ? dotsPic(x.dots) : ''}<b>${x.n}</b>${x.v ? `<small>${x.v}</small>` : ''}</button>`).join('');
+  $('#k-note').textContent = gym.note || '';
 }
 function renderClimbToday() {
   const d = validDate($('#k-date').value) ? $('#k-date').value : today();
@@ -738,8 +761,12 @@ function renderHistory() {
       }
       return `<div class="item"><div class="grow"><div>${esc(caliName(e))}</div><div class="sub">${esc(caliDesc(e))}, ${setsTxt(e.sets)}</div></div><button class="x" data-del="${esc(e.id)}" aria-label="Delete ${esc(caliName(e))}">×</button></div>`;
     }).join('');
-    const climbRow = climbs.length ? `<div class="item"><div class="grow"><div>Bouldering <span class="sub">${climbs.filter(isSend).length} of ${climbs.length} finished</span></div>
-      <div class="climbchips">${climbs.map(e => climbChip(e)).join('')}</div></div></div>` : '';
+    const places = [...new Set(climbs.map(placeName))];
+    const climbRow = places.map(p => {
+      const at = climbs.filter(e => placeName(e) === p);
+      return `<div class="item"><div class="grow"><div>${esc(p || 'Bouldering')} <span class="sub">${at.filter(isSend).length} of ${at.length} finished</span></div>
+      <div class="climbchips">${at.map(e => climbChip(e)).join('')}</div></div></div>`;
+    }).join('');
     return `<div class="day"><div class="dh">${fmtDay(d)}</div>${rows}${climbRow}</div>`;
   }).join('') + (byDay.size > histDays ? '<button type="button" class="link wide" data-older>Show older days</button>' : '');
 }
@@ -750,6 +777,18 @@ function analyzeClimbs(es) {
   if (first < 0) return { state: days.length && daysBetween(days[days.length - 1].d, today()) > 35 ? 'inactive' : 'none', sessions: days.length };
   return analyze(days.slice(first));
 }
+
+// One item per gym, newest first.
+function climbItems() {
+  const m = new Map();
+  for (const e of climbEntries()) {
+    const id = placeId(e);
+    if (!m.has(id)) m.set(id, { key: id, name: id === 'v' ? 'Other gyms (V grades)' : GYMS[id].name, entries: [] });
+    m.get(id).entries.push(e);
+  }
+  return [...m.values()].reverse().sort((a, b) => (a.entries[a.entries.length - 1].d < b.entries[b.entries.length - 1].d ? 1 : -1));
+}
+const hardestOf = es => Math.max(-2, ...es.filter(isSend).map(e => e.g));
 
 /* ---------- charts ---------- */
 function lineChart(pts, { fmtY = v => round(v), ticks = null, whole = false, color = 'var(--accent)' } = {}) {
@@ -802,7 +841,7 @@ const badge = a => ({
   start: '<span class="badge b-new">Starting point set</span>',
   slow: `<span class="badge b-slow">No new best ${weeks(a.daysSincePR)}</span>`,
   new: '<span class="badge b-new">Need 3+ sessions</span>',
-  none: '<span class="badge b-new">No finished climbs yet</span>',
+  none: '<span class="badge b-new">No best yet</span>',
   inactive: '<span class="badge b-new">Not trained lately</span>',
 }[a.state]);
 
@@ -812,20 +851,15 @@ function renderProgress() {
   $$('#pSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   const sel = $('#p-item');
   const body = $('#p-body');
-  if (s === 'climb') {
-    $('#p-item-wrap').classList.add('hidden');
-    body.innerHTML = climbProgress();
-    return;
-  }
-  const items = s === 'gym' ? gymItems() : caliItems();
+  const items = s === 'gym' ? gymItems() : s === 'cali' ? caliItems() : climbItems();
   $('#p-item-wrap').classList.toggle('hidden', !items.length);
-  if (!items.length) { body.innerHTML = `<div class="empty">No ${s === 'gym' ? 'gym' : 'calisthenics'} sessions yet. Log some on the Log tab.</div>`; return; }
+  if (!items.length) { body.innerHTML = `<div class="empty">No ${{ gym: 'gym', cali: 'calisthenics', climb: 'bouldering' }[s]} sessions yet. Log some on the Log tab.</div>`; return; }
   items.sort((a, b) => (a.entries[a.entries.length - 1].d < b.entries[b.entries.length - 1].d ? 1 : -1));
   const prevSel = sel.value;
   sel.innerHTML = items.map(i => `<option value="${esc(i.key)}">${esc(i.name)}</option>`).join('');
   if (items.some(i => i.key === prevSel)) sel.value = prevSel;
   const it = items.find(i => i.key === sel.value) || items[0];
-  body.innerHTML = s === 'gym' ? gymProgress(it) : caliProgress(it);
+  body.innerHTML = s === 'gym' ? gymProgress(it) : s === 'cali' ? caliProgress(it) : climbProgress(it, items);
 }
 function gymProgress(it) {
   const kind = gymKind(it), score = gymScore(kind);
@@ -880,26 +914,30 @@ function caliProgress(it) {
   ${recent.map(e => `<tr><td>${fmtD(e.d)}</td><td>${esc(caliDesc(e))}</td><td>${e.sets}</td></tr>`).join('')}
   </table></div>`;
 }
-function climbProgress() {
-  const es = climbEntries();
-  if (!es.length) return '<div class="empty">No bouldering logged yet. Log climbs on the Log tab.</div>';
-  const days = climbPerDay(es);
-  const a = analyzeClimbs(es);
+let pBranch = ''; // '' = all branches
+function climbProgress(it, items) {
+  const id = it.key, used = Object.entries(GYMS[id].branches).filter(([b]) => it.entries.some(e => e.br === b));
+  if (!used.some(([b]) => b === pBranch)) pBranch = '';
+  const branches = used.length < 2 ? '' : `<div class="chips words" id="p-branch">${[['', 'All branches'], ...used].map(([b, n]) => `<button type="button" data-br="${b}" class="${b === pBranch ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const all = pBranch ? it.entries.filter(e => e.br === pBranch) : it.entries;
+  const es = all.filter(e => e.g !== WILD), wild = all.length - es.length;
+  const days = climbPerDay(all);
+  const a = analyzeClimbs(all);
   const sendDays = days.filter(p => p.y > -2);
-  const hardest = Math.max(-2, ...es.filter(isSend).map(e => e.g));
+  const hardest = hardestOf(es), low = lowest(id);
   const since90 = addDays(today(), -90);
   const recent = es.filter(e => e.d >= since90);
   const sends = recent.filter(isSend);
   const shown = sends.length ? sends : recent;
-  const maxG = Math.max(0, ...shown.map(e => e.g));
+  const maxG = Math.max(low, ...shown.map(e => e.g));
   const counts = {};
   for (const e of sends) { counts[e.g] = counts[e.g] || { n: 0, f: 0 }; counts[e.g].n++; if (e.r === 'flash') counts[e.g].f++; }
   const maxN = Math.max(1, ...Object.values(counts).map(c => c.n));
   let pyr = '';
   const minG = Math.min(maxG, ...shown.map(e => e.g));
-  for (let g = maxG; g >= Math.max(-1, minG, maxG - 7); g--) {
+  for (let g = maxG; g >= Math.max(low, minG, maxG - 7); g--) {
     const c = counts[g] || { n: 0, f: 0 };
-    pyr += `<div><b>${vName(g)}</b></div><div><div class="bar" style="width:${(c.n / maxN) * 100}%"></div></div><div class="muted">${c.n}</div>`;
+    pyr += `<div><b>${gName(id, g)}</b></div><div><div class="bar" style="width:${(c.n / maxN) * 100}%"></div></div><div class="muted">${c.n}</div>`;
   }
   const styleRows = STYLES.map(st => {
     const all = recent.filter(e => e.st === st);
@@ -908,22 +946,27 @@ function climbProgress() {
     return `<tr><td>${st}</td><td>${ok}/${all.length}</td><td>${Math.round((ok / all.length) * 100)}%</td></tr>`;
   }).join('');
   const ticks = sendDays.length ? intTicks(Math.min(...sendDays.map(p => p.y)), Math.max(...sendDays.map(p => p.y))) : null;
-  return `<div class="card">
+  return `${branches}<div class="card">
     <div class="titled"><h3>Hardest climb each session</h3>${badge(a)}</div>
     <div class="stats">
-      ${stat('Hardest ever', hardest > -2 ? `${vName(hardest)} <small>${FONT[hardest]}</small>` : '—')}
+      ${stat('Hardest ever', hardest > -2 ? `${gName(id, hardest)}${gradeAt(id, hardest).v ? ` <small class="nb">${gradeAt(id, hardest).v}</small>` : ''}` : '—')}
       ${stat('Sessions in 30 days', days.filter(p => p.d >= addDays(today(), -30)).length)}
       ${stat('Last new best', a.prDate && hardest > -2 ? fmtD(a.prDate) : '—')}
     </div>
-    ${lineChart(sendDays, { ticks, fmtY: v => vName(Math.round(v)) })}
+    ${lineChart(sendDays, { ticks, fmtY: v => gName(id, Math.round(v)) })}
   </div>
   <div class="card"><h3>Grade pyramid</h3>
     <p class="why">Climbs you finished in 90 days. Wide at the bottom is healthy.</p>
-    <div class="pyr">${pyr}</div>
+    ${es.length ? `<div class="pyr">${pyr}</div>` : '<p class="small muted">Only wild cards here so far.</p>'}
+    ${wild ? `<p class="tiny muted">${wild} wild card${wild === 1 ? '' : 's'} not counted: they can be any grade.</p>` : ''}
   </div>
   <div class="card"><h3>By style</h3>
     ${styleRows ? `<p class="why">Last 90 days</p><table class="t"><tr><th>Style</th><th>Finished</th><th>Rate</th></tr>${styleRows}</table>` : '<p class="small muted">Tag a style when you log climbs to see your strong and weak styles.</p>'}
-  </div>`;
+  </div>${items.length < 2 ? '' : `<div class="card"><h3>All your gyms</h3>
+    <table class="t"><tr><th>Gym</th><th>Hardest</th><th>V grade</th></tr>${items.map(x => {
+    const top = hardestOf(x.entries);
+    return `<tr><td>${x.name}</td><td>${top > -2 ? gName(x.key, top) : '–'}</td><td>${top > -2 ? (x.key === 'v' ? gName('v', top) : gradeAt(x.key, top).dots || gradeAt(x.key, top).k === 'alien' ? '–' : gradeAt(x.key, top).v) : '–'}</td></tr>`;
+  }).join('')}</table></div>`}`;
 }
 
 /* ---------- advice ---------- */
@@ -1004,20 +1047,21 @@ function caliAdvice(it, load) {
   tips.push(['Build the strength behind it', def ? def.extra : 'Pick 1–2 strength exercises that train the hardest part of the movement.']);
   return tips.slice(0, 4);
 }
-function climbAdvice(load) {
-  const tips = [];
-  const es = climbEntries();
+function climbAdvice(it, load) {
+  const tips = [], id = it.key, low = lowest(id), top = topRank(id), name = g => gName(id, g);
+  const es = it.entries.filter(e => e.g !== WILD);
   const since60 = addDays(today(), -60);
   const recent = es.filter(e => e.d >= since60);
   const sends = recent.filter(isSend);
+  if (!es.length) return [['Log a graded climb', 'Wild cards can be any grade, so they never count as a best. Log climbs with a grade to see your progress.']];
   const everSent = es.filter(isSend).map(e => e.g);
   if (!everSent.length) {
-    const easiest = Math.min(...es.map(e => e.g));
-    return [['Finish an easier climb first', easiest > -1 ? `The easiest you tried is ${vName(easiest)}. Climb ${vName(easiest - 1)} until you finish most of them, then go back up.` : 'Try other VB climbs, and ask the gym staff to show you the moves.'],
+    const easiest = Math.min(top, ...es.map(e => e.g));
+    return [['Finish an easier climb first', easiest > low ? `The easiest you tried is ${name(easiest)}. Climb the ${name(easiest - 1)} grade until you finish most of them, then go back up.` : `Try other ${name(low)} climbs, and ask the gym staff to show you the moves.`],
       ['Climb more often', '2–3 sessions a week is where most people improve fastest. Rest 1 day between them.']];
   }
   const max = sends.length ? Math.max(...sends.map(e => e.g)) : Math.max(...everSent); // no recent finish: use your best ever
-  const next = vName(Math.min(17, max + 1));
+  const next = name(Math.min(top, max + 1));
   // weak style
   const rates = STYLES.map(st => {
     const all = recent.filter(e => e.st === st);
@@ -1030,21 +1074,21 @@ function climbAdvice(load) {
   }
   // pyramid
   const below1 = sends.filter(e => e.g === max - 1).length;
-  if (max >= 1 && below1 < 4) {
-    tips.push(['Widen your pyramid', `Only ${below1} finished at ${vName(max - 1)} in 2 months. Aim for 4+ at ${vName(max - 1)} and 8+ at ${vName(max - 2)}: a wide base makes the next grade feel possible.`]);
+  if (max >= low + 2 && below1 < 4) {
+    tips.push(['Widen your pyramid', `Only ${below1} finished at ${name(max - 1)} in 2 months. Aim for 4+ at ${name(max - 1)} and 8+ at ${name(max - 2)}: a wide base makes the next grade feel possible.`]);
   }
   // limit bouldering / projecting
   const since30 = addDays(today(), -30);
   const triesAbove = recent.filter(e => e.d >= since30 && e.g > max).length;
-  if (max >= 17) {
-    tips.push(['Repeat your hardest climbs', 'V17 is the top of the scale. Build more finished climbs at V15 and V16, and vary the style.']);
+  if (max >= top) {
+    tips.push(['Repeat your hardest climbs', `${name(top)} is the hardest grade here. Finish more climbs at ${name(top - 2)} and ${name(top - 1)} too, and vary the style.`]);
   } else if (triesAbove < 5) {
-    tips.push(['Try harder problems (limit bouldering)', `Only ${triesAbove} attempt${triesAbove === 1 ? '' : 's'} above ${vName(max)} this month. Spend 30–45 min each session on ${next} problems. Failing on hard moves is how you get stronger.`]);
+    tips.push(['Try harder problems (limit bouldering)', `Only ${triesAbove} attempt${triesAbove === 1 ? '' : 's'} above ${name(max)} this month. Spend 30–45 min each session on climbs graded ${next}. Failing on hard moves is how you get stronger.`]);
   } else {
-    tips.push(['Project one problem', `Pick 1–2 ${next} problems and work them over 3–4 sessions. Break them into sections, rest 3–5 min between tries, and film yourself to see wasted moves.`]);
+    tips.push(['Project one problem', `Pick 1–2 climbs graded ${next} and work on them over 3–4 sessions. Break them into sections, rest 3–5 min between tries, and film yourself to see wasted moves.`]);
   }
   // frequency
-  const days28 = new Set(es.filter(e => e.d >= addDays(today(), -28)).map(e => e.d)).size;
+  const days28 = new Set(climbEntries().filter(e => e.d >= addDays(today(), -28)).map(e => e.d)).size;
   if (days28 > 16) tips.push(['Rest more', `${days28} climbing days in 4 weeks. Fingers need 48 h to recover: climb 3–4 days a week max.`]);
   else if (days28 < 5) tips.push(['Climb more often', `Only ${days28} climbing day${days28 === 1 ? '' : 's'} in 4 weeks. 2–3 sessions a week is where most people improve fastest.`]);
   if (load.heavy) tips.push(['Too much pulling around climbing', 'Heavy gym pulling the day before climbing leaves your fingers and elbows tired. Climb first in the week, or on fresh days.']);
@@ -1116,11 +1160,9 @@ function renderCoach() {
     const best = a.prPoint?.e;
     cards.push({ a, name: it.name, why: best ? `Best: ${caliDesc(best)} on ${fmtD(a.prDate)}${sinceTxt(a.since)}` : '', tips: () => caliAdvice(it, load) });
   }
-  const ce = climbEntries();
-  if (ce.length) {
-    const a = analyzeClimbs(ce);
-    const hardest = Math.max(-2, ...ce.filter(isSend).map(e => e.g));
-    cards.push({ a, climb: true, name: 'Bouldering grade', why: hardest > -2 ? `Hardest climb: ${vName(hardest)} on ${fmtD(a.prDate)}${sinceTxt(a.since)}` : 'Finish one and it becomes your best to beat.', tips: () => climbAdvice(load) });
+  for (const it of climbItems()) {
+    const a = analyzeClimbs(it.entries), hardest = hardestOf(it.entries);
+    cards.push({ a, climb: true, name: it.key === 'v' ? 'Bouldering (V grades)' : `Bouldering at ${it.name}`, why: hardest > -2 ? `Hardest climb: ${gName(it.key, hardest)} on ${fmtD(a.prDate)}${sinceTxt(a.since)}` : 'Finish one and it becomes your best to beat.', tips: () => climbAdvice(it, load) });
   }
   const order = { stuck: 0, slow: 1, start: 2, up: 2, new: 3, none: 3, inactive: 4 };
   cards.sort((x, y) => order[x.a.state] - order[y.a.state]);
@@ -1209,7 +1251,7 @@ document.addEventListener('click', ev => {
     if (now && now !== document.body && now.offsetWidth) return;
     const near = $$('button', box).filter(e => e.offsetWidth && !e.disabled);
     const next = near.find(e => JSON.stringify(e.dataset) === key) || near[Math.min(at, near.length - 1)]
-      || ['#w-title', '#g-pick', '#c-pick', '#k-pick', '#sportSeg .on'].map(s => $(s)).find(e => e?.offsetWidth);
+      || ['#w-title', '#g-pick', '#c-pick', '#k-pick', '#k-where', '#sportSeg .on'].map(s => $(s)).find(e => e?.offsetWidth);
     next?.focus({ preventScroll: true });
   }, 0);
 }, true);
@@ -1242,7 +1284,8 @@ function init() {
   $$('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $('#sportSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setSport(b.dataset.s); });
   $('#pSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { db.pSport = b.dataset.s; persist(); renderProgress(); } });
-  $('#p-item').addEventListener('change', renderProgress);
+  $('#p-item').addEventListener('change', () => { pBranch = ''; renderProgress(); });
+  $('#p-body').addEventListener('click', ev => { const b = ev.target.closest('[data-br]'); if (b) { pBranch = b.dataset.br; renderProgress(); } });
   $('#syncPill').addEventListener('click', () => showTab('more'));
   $('#themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
   $('#themeSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setTheme(b.dataset.t); });
@@ -1313,10 +1356,16 @@ function init() {
     $$('#k-res button').forEach(x => x.classList.toggle('on', x === b));
   });
   $$('#k-res button').forEach(x => x.classList.toggle('on', x.dataset.r === climbRes));
-  let gb = '';
-  for (let g = -1; g <= 17; g++) gb += `<button type="button" data-g="${g}"><b>${vName(g)}</b><small>${FONT[g]}</small></button>`;
-  $('#k-grades').innerHTML = gb;
-  $('#k-grades').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) saveClimb(Number(b.dataset.g)); });
+  if (db.place && !(GYMS[db.place.gym] && db.place.br in GYMS[db.place.gym].branches)) db.place = null;
+  renderPlace();
+  $('#k-where').addEventListener('click', () => renderPlace($('#k-places').classList.contains('hidden')));
+  $('#k-places').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    db.place = { gym: b.dataset.g, br: b.dataset.b }; persist();
+    renderPlace(false);
+    $('#k-where').focus({ preventScroll: true }); toForm('#f-climb');
+  });
+  $('#k-grades').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) saveClimb(b.dataset.k); });
   $('#k-date').addEventListener('change', renderClimbToday);
 
   // deletes (history + today's climbs)
@@ -1337,7 +1386,7 @@ function init() {
   $('#importBtn').addEventListener('click', () => $('#importFile').click());
   $('#importFile').addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importBackup(f); ev.target.value = ''; });
 
-  window.addEventListener('storage', ev => { if (ev.key === KEY) { db = load(); renderAll(); } if (ev.key === THEME_KEY) renderTheme(); });
+  window.addEventListener('storage', ev => { if (ev.key === KEY) { db = load(); renderAll(); renderPlace(); } if (ev.key === THEME_KEY) renderTheme(); });
 
   setSport(db.sport || 'gym');
   renderAll();

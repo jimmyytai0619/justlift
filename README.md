@@ -15,6 +15,7 @@ Live: https://just-lift.vercel.app
 | `index.html`, `style.css` | The page and its look |
 | `app.js` | Logging, progress, tips, backup |
 | `exercises.js` | All exercises, skills and climb styles, with their pictures |
+| `gyms.js` | Bouldering gyms: branches and each gym's own grades |
 | `merge.js` | Checks entries and combines a backup with the log |
 | `sw.js` | Makes the app work offline |
 | `scripts/icons.mjs` | Draws the app icons |
@@ -36,5 +37,5 @@ Push to `main`. Vercel updates the live app by itself, usually within a minute. 
 ## Rules to keep saved logs safe
 
 - Never change the storage key `pb:v1` in `app.js`.
-- Never rename or remove an exercise, skill key or climb style in `exercises.js`. Saved logs point to them.
+- Never rename or remove an exercise, skill key or climb style in `exercises.js`, or a gym, branch or grade in `gyms.js`. Saved logs point to them.
 - When any file changes, raise the version in `sw.js` (`CACHE`), so phones get the update.

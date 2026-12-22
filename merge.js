@@ -1,3 +1,5 @@
+import { GYMS, rankOf } from './gyms.js';
+
 // Used when restoring a backup.
 // Combines two copies of the training log without losing anything:
 // every entry from both sides is kept; deletions win; newer edits win.
@@ -20,7 +22,12 @@ export function cleanEntry(e) {
     return { ...base, sk: text(e.sk) || null, name: text(e.name), stepName: text(e.stepName), m: e.m === 'reps' ? 'reps' : 'hold', v, step: Math.round(num(e.step, 0)), sets: num(e.sets, 1) || 1, add: num(e.add, 0) };
   }
   if (e.s === 'climb') {
-    if (!Number.isInteger(e.g) || e.g < -1 || e.g > 17 || !['flash', 'send', 'try'].includes(e.r)) return null;
+    if (!['flash', 'send', 'try'].includes(e.r)) return null;
+    if (text(e.gym)) { // the grade is saved by name; its rank (g) follows from the gym's list
+      const g = rankOf(e.gym, e.k);
+      return g === null ? null : { ...base, br: text(e.br) in GYMS[e.gym].branches ? e.br : '', g, st: text(e.st) || null };
+    }
+    if (!Number.isInteger(e.g) || e.g < -1 || e.g > 17) return null;
     return { ...base, st: text(e.st) || null };
   }
   return null;

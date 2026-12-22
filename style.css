@@ -429,3 +429,17 @@ table.t td:first-child { white-space: nowrap; }
   .chips.words { gap: 12px; }
   .chips.words button { font-size: 14px; }
 }
+
+/* bouldering gyms: the tape colour is the gym's own mark, the only colour in the app */
+.place { margin-bottom: 22px; }
+.place h3 { margin: 0 0 4px; }
+.grades.own { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grades.own button { min-height: 78px; gap: 3px; padding: 8px 2px; }
+.grades.own button b { font-size: 16px; }
+.tape { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 1px var(--muted); }
+.dots { width: 40px; height: 22px; fill: var(--text); }
+.grades button:active .dots { fill: var(--accent-ink); }
+#k-note { margin: 10px 0 0; }
+#k-note:empty { display: none; }
+#k-where { margin-bottom: 24px; }
+.pyr { grid-template-columns: minmax(34px, max-content) 1fr 24px; }

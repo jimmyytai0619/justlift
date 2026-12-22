@@ -163,6 +163,10 @@
 
     <!-- BOULDERING -->
     <div id="f-climb" class="card logform hidden" data-s="climb">
+      <h2 id="k-title">Where do you climb?</h2>
+      <button type="button" id="k-where" class="skill on" aria-expanded="false"></button>
+      <div id="k-places"></div>
+      <div id="k-rest">
       <h2>Did you finish the climb?</h2>
       <div class="field">
         <div class="seg" id="k-res">
@@ -179,11 +183,13 @@
       <h2>Tap the grade to save</h2>
       <div class="field">
         <div class="grades" id="k-grades"></div>
+        <p class="tiny" id="k-note"></p>
       </div>
       <div id="k-today"></div>
       <button type="button" class="morebtn" data-more="k-more" data-label="Change the date"></button>
       <div id="k-more" class="hidden">
       <label class="field">Date <input type="date" id="k-date" class="date"></label>
+      </div>
       </div>
     </div>
 
@@ -247,7 +253,7 @@
       <ul>
         <li><b>Gym:</b> your estimated 1-rep max, so 80 kg for 5 and 85 kg for 3 can be compared.</li>
         <li><b>Calisthenics:</b> a higher level wins. On the same level, more added weight wins, then longer holds or more reps.</li>
-        <li><b>Bouldering:</b> the hardest grade you finished each session.</li>
+        <li><b>Bouldering:</b> the hardest grade you finished each session. Each gym is tracked on its own.</li>
         <li>You are <b>stuck</b> after 21 days with no new best and 3 or more sessions since.</li>
       </ul></details>
     <p class="small muted"><span id="entryCount">0</span> entries saved on this phone</p>

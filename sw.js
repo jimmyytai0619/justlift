@@ -1,6 +1,6 @@
 // Offline support: the app opens and works with no signal.
-const CACHE = 'justlift-v15';
-const SHELL = ['/', '/index.html', '/app.js', '/merge.js', '/exercises.js', '/style.css', '/manifest.webmanifest',
+const CACHE = 'justlift-v16';
+const SHELL = ['/', '/index.html', '/app.js', '/merge.js', '/exercises.js', '/gyms.js', '/style.css', '/manifest.webmanifest',
   '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 // The version above changes with every release. Each version keeps its own full set of files.

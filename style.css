@@ -267,6 +267,8 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 @keyframes st-tip { from { transform: rotate(8deg); } to { transform: none; } }
 @keyframes st-fall { from { transform: none; } to { transform: rotate(24deg); } }
 @keyframes st-hold { from { transform: translateY(1.5px); } to { transform: none; } }
+@keyframes st-swing { from { transform: none; } to { transform: rotate(90deg); } }
+.on .swing { animation-name: st-swing; }
 @keyframes st-bal { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @keyframes st-lev { from { transform: rotate(9deg); } to { transform: none; } }
 @keyframes st-levdn { from { transform: rotate(-9deg); } to { transform: none; } }
@@ -422,7 +424,6 @@ table.t td:first-child { white-space: nowrap; }
 .grades button:active .dots { fill: var(--accent-ink); }
 #k-note { margin: 10px 0 0; }
 #k-note:empty { display: none; }
-#k-where { margin-bottom: 24px; }
 .pyr { grid-template-columns: minmax(34px, max-content) 1fr 24px; }
 
 /* picture tiles: one look for gym, calisthenics and climb styles. Word first, then picture. */
@@ -433,3 +434,14 @@ table.t td:first-child { white-space: nowrap; }
 .mtile svg, .stile svg { order: 1; width: 88px; height: 88px; margin-top: auto; }
 .mtile:active, .stile:active, .mtile.on, .stile.on { background: var(--surface); }
 .mtile.on b, .stile.on b { font-weight: 700; }
+
+/* favourites */
+.pick { position: relative; }
+.star { position: absolute; top: -10px; right: -10px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
+.star.on { color: var(--text); }
+.star.on .ico { fill: currentColor; }
+.pick.row { display: flex; align-items: center; gap: 4px; margin-bottom: 24px; }
+.pick.row .skill { margin: 0; }
+.pick.row .star { position: static; flex: none; margin-right: -10px; }
+.fav { position: relative; }
+.fav::after { content: "★"; position: absolute; top: 34px; right: 6px; font-size: 12px; line-height: 1; }

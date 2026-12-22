@@ -1,4 +1,4 @@
-import { mergeData, cleanEntry } from './merge.js';
+import { mergeData, mergeFav, cleanEntry } from './merge.js';
 import { GYMS, WILD, lowest, rankOf, gradeAt, topRank } from './gyms.js';
 import { AREAS, MACHINES, SKILLS, SKILL_INFO, SKILL_AREAS, STYLES, STYLE_INFO, STYLE_GROUPS, mPic } from './exercises.js';
 
@@ -42,7 +42,7 @@ const setsTxt = n => `${n} set${n === 1 ? '' : 's'}`;
 const isSend = e => e.r === 'flash' || e.r === 'send';
 
 /* ---------- storage ---------- */
-const blank = () => ({ entries: [], deleted: {}, lastBackup: 0, seenWelcome: false, sport: 'gym', pSport: 'gym', workouts: [], run: null, place: null });
+const blank = () => ({ entries: [], deleted: {}, lastBackup: 0, seenWelcome: false, sport: 'gym', pSport: 'gym', workouts: [], run: null, place: null, fav: { gym: [], cali: [], climb: [] } });
 function load() {
   let raw = null;
   try {
@@ -53,6 +53,7 @@ function load() {
       out.entries = d.entries.map(cleanEntry).filter(Boolean);
       if (!Array.isArray(out.workouts)) out.workouts = [];
       if (!out.deleted || typeof out.deleted !== 'object') out.deleted = {};
+      out.fav = mergeFav(out.fav);
       return out;
     }
   } catch { /* fall through */ }
@@ -97,7 +98,7 @@ function deleteEntry(id) {
 /* ---------- toast ---------- */
 let toastTimer;
 function toast(msg, actionLabel, action) {
-  if (saveFailed && /^(Saved|New best|Hardest|Restored|Deleted)/.test(msg)) { msg = 'Not saved: this phone has no space left for the app. Export a backup now.'; actionLabel = null; }
+  if (saveFailed && /^(Saved|New best|Hardest|Restored|Deleted|Added|Removed)/.test(msg)) { msg = 'Not saved: this phone has no space left for the app. Export a backup now.'; actionLabel = null; }
   const el = $('#toast');
   el.innerHTML = `<span>${esc(msg)}</span>${actionLabel ? `<button type="button">${esc(actionLabel)}</button>` : ''}`;
   if (actionLabel) $('button', el).onclick = ev => { ev.currentTarget.onclick = null; el.classList.remove('show'); action(); }; // once, even on a double tap
@@ -138,8 +139,9 @@ const caliDesc = e => {
 
 function gymCat(name) {
   const n = ' ' + name.toLowerCase() + ' ';
-  if (/crunch|(leg|knee) raise|sit-?up|plank|twist|rollout|woodchop|side bend|back extension|hyperextension/.test(n)) return 'other';
-  if (/squat|deadlift|good morning|swing|sled|lunge| leg|rdl|hip |thrust|calf|split|step-up|glute|hamstring|quad/.test(n)) return 'legs';
+  if (/crunch|(leg|knee) raise|sit-?up|plank|twist|rollout|woodchop|side bend|back extension|hyperextension|toe touch|pallof|rotary/.test(n)) return 'other';
+  if (/pull-through/.test(n)) return 'legs';
+  if (/squat|deadlift|good morning|swing|sled|lunge|\bleg|rdl|hip |thrust|calf|split|step-up|glute|hamstring|quad/.test(n)) return 'legs';
   if (/\blat(eral)? raise/.test(n)) return 'push';
   if (/\brows?\b|\browing\b|pull|\bchin\b| lat |pulldown|curl|face|shrug|lever|rear delt/.test(n)) return 'pull';
   if (/bench|press|skull|dip|push|fly|tricep|extension|raise/.test(n)) return 'push';
@@ -207,6 +209,45 @@ const climbPerDay = entries => {
   }
   return [...m.values()].sort((a, b) => (a.d < b.d ? -1 : 1));
 };
+
+/* ---------- favourites ---------- */
+const favCount = () => db.fav.gym.length + db.fav.cali.length + db.fav.climb.length;
+const isFav = (kind, key) => db.fav[kind].some(x => gymKey(x) === gymKey(key));
+// What the star next to each choice belongs to; nothing when there is nothing to star.
+const STARS = {
+  gym: ['#g-star', () => (pickerOpen ? '' : $('#g-ex').value)],
+  cali: ['#c-star', () => (skillChosen && $('#c-grid').classList.contains('hidden') && $('#c-skill').value !== 'custom' ? $('#c-skill').value : '')],
+  climb: ['#k-star', () => (db.place && db.place.gym !== 'v' && $('#k-places').classList.contains('hidden') ? `${db.place.gym}:${db.place.br}` : '')],
+};
+function renderStars() {
+  for (const [kind, [sel, of]] of Object.entries(STARS)) {
+    const key = of(), on = !!key && isFav(kind, key);
+    $(sel).classList.toggle('hidden', !key);
+    $(sel).classList.toggle('on', on);
+    $(sel).setAttribute('aria-pressed', on);
+  }
+}
+function toggleFav(kind) {
+  const key = STARS[kind][1](); if (!key) return;
+  const on = isFav(kind, key);
+  db.fav[kind] = on ? db.fav[kind].filter(x => gymKey(x) !== gymKey(key)) : [...db.fav[kind], key];
+  hadFavs = { gym: db.fav.gym.length, cali: db.fav.cali.length };
+  persist(); renderStars();
+  toast(on ? 'Removed from Favourites' : 'Added to Favourites');
+}
+// After a restore, or a change in another tab: draw the open lists again, with the new favourites.
+let hadFavs = { gym: 0, cali: 0 };
+function renderChoices() {
+  if (!hadFavs.gym && db.fav.gym.length && !$('#g-ex').value) pickArea = 'fav';
+  if (!hadFavs.cali && db.fav.cali.length && !skillChosen) skillArea = 'fav';
+  hadFavs = { gym: db.fav.gym.length, cali: db.fav.cali.length };
+  renderGym();
+  renderSkill(!$('#c-grid').classList.contains('hidden'));
+  // The list was only open because no branch was chosen? Then a branch chosen elsewhere closes it.
+  renderPlace(!$('#k-where').classList.contains('hidden') && !$('#k-places').classList.contains('hidden'));
+}
+// "Favourites" is the first group, once there is one.
+const withFav = (kind, groups) => (db.fav[kind].length ? { fav: 'Favourites', ...groups } : groups);
 
 /* ---------- light or dark ---------- */
 const THEME_KEY = 'pb:theme'; // kept apart from the log: it belongs to this phone, not to a backup
@@ -308,7 +349,7 @@ function fillGymFromLast() {
 let pickArea = 'chest';
 const areaChips = (area, groups = AREAS) => Object.entries(groups).map(([k, v]) => `<button type="button" data-a="${k}" class="${k === area ? 'on' : ''}">${v}</button>`).join('');
 const tilesFor = (list, isOn) => list.map(m =>
-  `<button type="button" class="mtile${isOn(m.n) ? ' on' : ''}" data-n="${esc(m.n)}">${mPic(m)}<b>${esc(m.n).replace(/-(?=up\b)/g, '\u2011')}</b></button>`).join('');
+  `<button type="button" class="mtile${isOn(m.n) ? ' on' : ''}${isFav('gym', m.n) ? ' fav' : ''}" data-n="${esc(m.n)}">${mPic(m)}<b>${esc(m.n).replace(/-(?=up\b)/g, '\u2011')}</b></button>`).join('');
 const machineTiles = (area, isOn) => tilesFor(MACHINES.filter(m => m.a === area), isOn);
 let pickerOpen = true;
 const loose = n => gymKey(n).replace(/-/g, ' '); // for matching only; saved names keep their own key
@@ -317,10 +358,12 @@ function renderPicker() {
   const cur = gymKey($('#g-ex').value || ''), q = gymKey($('#g-q').value), words = q.split(' ');
   const hit = n => words.every(w => loose(n).includes(loose(w)));
   $('#g-area').classList.toggle('hidden', !!q);
-  $('#g-area').innerHTML = areaChips(pickArea);
-  const list = q ? MACHINES.filter(m => hit(m.n)) : MACHINES.filter(m => m.a === pickArea);
+  if (pickArea === 'fav' && !db.fav.gym.length) pickArea = 'chest';
+  $('#g-area').innerHTML = areaChips(pickArea, withFav('gym', AREAS));
+  const favs = !q && pickArea === 'fav';
+  const list = q ? MACHINES.filter(m => hit(m.n)) : favs ? db.fav.gym.map(machineFor).filter(Boolean) : MACHINES.filter(m => m.a === pickArea);
   $('#g-mgrid').innerHTML = tilesFor(list, n => gymKey(n) === cur);
-  const own = q ? gymItems().filter(i => !machineFor(i.name) && hit(i.name)).map(i => i.name) : [];
+  const own = q ? gymItems().filter(i => !machineFor(i.name) && hit(i.name)).map(i => i.name) : favs ? db.fav.gym.filter(n => !machineFor(n)) : [];
   const typed = $('#g-q').value.trim().replace(/\s+/g, ' ');
   const isNew = q && ![...list.map(m => m.n), ...own].some(n => loose(n) === loose(q));
   $('#g-own').innerHTML = own.map(n => `<button type="button" class="btn" data-n="${esc(n)}">${esc(n)}</button>`).join('')
@@ -339,12 +382,14 @@ function renderGym() {
   $('#g-wlabel').textContent = isHelp(name) ? 'Help from the machine (kg)' : m?.bw ? 'Added weight (kg)' : 'Weight (kg)';
   if (name) $('#g-pick').innerHTML = `${m ? mPic(m) : ''}<span><b>${esc(name)}</b><small>${m ? esc(m.how) : 'Your own exercise'}</small></span><em>${open ? 'Close' : 'Change'}</em>`;
   if (open) renderPicker();
+  renderStars();
 }
 const fitWeight = () => $('#g-kg').classList.toggle('long', $('#g-kg').value.length > 4);
 function togglePicker(open = !pickerOpen) {
   pickerOpen = open;
   $('#g-q').value = '';
-  if (open) pickArea = machineFor($('#g-ex').value || '')?.a || pickArea;
+  const cur = $('#g-ex').value;
+  if (open && cur) pickArea = isFav('gym', cur) ? 'fav' : machineFor(cur)?.a || pickArea;
   renderGym();
 }
 function wirePicker() {
@@ -598,7 +643,7 @@ function wireQuick() {
 /* ---------- CALI form ---------- */
 let caliMetric = 'hold';
 // The level most people do, for the first log of a skill. Others start at level 1.
-const START = { pup: 3, dip: 1, pu: 2, chin: 2, row: 2, plk: 1, spl: 1, bsq: 1 };
+const START = { pup: 3, dip: 1, pu: 2, chin: 2, row: 2, plk: 1, spl: 1, bsq: 1, pike: 1, rpu: 1, sbd: 2, dh: 1, scp: 1, lng: 1, mtc: 1, dbg: 1 };
 let skillArea = 'push', skillChosen = false; // nothing chosen yet: show only the pictures
 function renderSkill(open) {
   const cur = $('#c-skill').value, btn = $('#c-pick');
@@ -611,9 +656,12 @@ function renderSkill(open) {
   $('#c-repeat').classList.toggle('hidden', !open);
   $('#c-grid').classList.toggle('hidden', !open);
   $('#c-area').classList.toggle('hidden', !open);
-  $('#c-area').innerHTML = areaChips(skillArea, SKILL_AREAS);
-  $('#c-grid').innerHTML = !open ? '' : Object.keys(SKILL_INFO).filter(k => k === 'custom' || SKILLS[k].area === skillArea).map(k =>
-    `<button type="button" class="stile${skillChosen && k === cur ? ' on' : ''}" data-k="${k}" aria-pressed="${skillChosen && k === cur}"><b>${esc(skillName(k))}</b>${mPic(SKILL_INFO[k])}</button>`).join('');
+  if (skillArea === 'fav' && !db.fav.cali.length) skillArea = SKILLS[cur]?.area || 'push';
+  $('#c-area').innerHTML = areaChips(skillArea, withFav('cali', SKILL_AREAS));
+  const shown = skillArea === 'fav' ? db.fav.cali.filter(k => SKILLS[k]) : Object.keys(SKILL_INFO).filter(k => k === 'custom' || SKILLS[k].area === skillArea);
+  $('#c-grid').innerHTML = !open ? '' : shown.map(k =>
+    `<button type="button" class="stile${skillChosen && k === cur ? ' on' : ''}${isFav('cali', k) ? ' fav' : ''}" data-k="${k}" aria-pressed="${skillChosen && k === cur}"><b>${esc(skillName(k))}</b>${mPic(SKILL_INFO[k])}</button>`).join('');
+  renderStars();
 }
 function setMetric(m) {
   caliMetric = m;
@@ -720,8 +768,10 @@ function renderPlace(open = !db.place) {
   $('#k-title').classList.toggle('hidden', !!p);
   $('#k-places').classList.toggle('hidden', !open);
   $('#k-rest').classList.toggle('hidden', open);
-  if (open) $('#k-places').innerHTML = Object.entries(GYMS).map(([id, g]) => `<div class="place"><h3>${g.name}</h3><div class="chips wrap">${Object.entries(g.branches).filter(([b]) => !g.hidden?.includes(b)).map(([b, n]) =>
-    `<button type="button" data-g="${id}" data-b="${b}" class="${p && p.gym === id && p.br === b ? 'on' : ''}">${n}</button>`).join('')}</div></div>`).join('');
+  const chip = (id, b, n) => `<button type="button" data-g="${id}" data-b="${b}" class="${p && p.gym === id && p.br === b ? 'on' : ''}">${n}</button>`;
+  const favs = db.fav.climb.map(x => x.split(':')).filter(([id, b]) => GYMS[id] && b in GYMS[id].branches && !GYMS[id].hidden?.includes(b));
+  if (open) $('#k-places').innerHTML = (favs.length ? `<div class="place"><h3>Favourites</h3><div class="chips wrap">${favs.map(([id, b]) => chip(id, b, `${GYMS[id].name}, ${GYMS[id].branches[b]}`)).join('')}</div></div>` : '') + Object.entries(GYMS).map(([id, g]) => `<div class="place"><h3>${g.name}</h3><div class="chips wrap">${Object.entries(g.branches).filter(([b]) => !g.hidden?.includes(b)).map(([b, n]) => chip(id, b, n)).join('')}</div></div>`).join('');
+  renderStars();
   if (!p) return;
   btn.innerHTML = `<span><b>${gym.name}</b><small>${gym.branches[p.br]}</small></span><em>${open ? 'Close' : 'Change'}</em>`;
   $('#k-grades').className = 'grades' + (p.gym === 'v' ? '' : ' own');
@@ -1192,7 +1242,7 @@ function renderMore() {
   renderBackupStatus();
 }
 async function exportBackup() {
-  const data = JSON.stringify({ app: 'justlift', version: 1, exported: new Date().toISOString(), entries: db.entries, workouts: db.workouts, deleted: db.deleted }, null, 1);
+  const data = JSON.stringify({ app: 'justlift', version: 1, exported: new Date().toISOString(), entries: db.entries, workouts: db.workouts, deleted: db.deleted, fav: db.fav }, null, 1);
   const name = `justlift-backup-${today()}.json`;
   const done = msg => { db.lastBackup = Date.now(); persist(); renderBackupStatus(); toast(msg); };
   // Phones: the share sheet can save to Files, iCloud or Drive, and tells us when it was cancelled.
@@ -1218,12 +1268,13 @@ async function importBackup(file) {
     const had = new Set([...db.entries, ...db.workouts].map(x => x.id)), empty = !live().length;
     const m = mergeData(db, d);
     db.entries = m.entries; db.workouts = m.workouts; db.deleted = m.deleted;
+    const favs = favCount(); db.fav = m.fav;
     db.seenWelcome = true;
     if (empty) db.lastBackup = Math.max(db.lastBackup, Date.parse(d.exported) || 0); // everything here is in that file
-    persist(); renderAll();
+    persist(); renderAll(); renderChoices();
     const count = (n, one, many) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
-    const added = [...count(live().filter(e => !had.has(e.id)).length, 'entry', 'entries'), ...count(workouts().filter(w => !had.has(w.id)).length, 'workout list', 'workout lists')];
-    toast(added.length ? `Restored: ${added.join(' and ')}` : 'Nothing new in that file. Your log is unchanged.');
+    const added = [...count(live().filter(e => !had.has(e.id)).length, 'entry', 'entries'), ...count(workouts().filter(w => !had.has(w.id)).length, 'workout list', 'workout lists'), ...count(favCount() - favs, 'favourite', 'favourites')];
+    toast(added.length ? `Restored: ${added.join(', ')}` : 'Nothing new in that file. Your log is unchanged.');
   } catch {
     toast('That file is not a JustLift backup');
   }
@@ -1292,6 +1343,7 @@ function init() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', renderTheme);
   renderTheme();
   wireSteppers();
+  for (const kind in STARS) $(STARS[kind][0]).addEventListener('click', () => toggleFav(kind));
   document.addEventListener('touchstart', () => {}, { passive: true }); // lets iPhone show pressed buttons
 
   // gym
@@ -1314,9 +1366,11 @@ function init() {
   if (lastCali) $('#c-skill').value = lastCali.sk && SKILLS[lastCali.sk] ? lastCali.sk : 'custom';
   if ($('#c-skill').value === 'custom' && lastCali) $('#c-custom').value = lastCali.name || '';
   skillChosen = !!lastCali;
+  if (db.fav.cali.length) skillArea = 'fav';
   caliSkillChanged(true);
   $('#c-pick').addEventListener('click', () => {
-    skillArea = SKILLS[$('#c-skill').value]?.area || skillArea;
+    const cur = $('#c-skill').value;
+    skillArea = isFav('cali', cur) ? 'fav' : SKILLS[cur]?.area || skillArea;
     renderSkill($('#c-grid').classList.contains('hidden'));
   });
   $('#c-area').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { skillArea = b.dataset.a; renderSkill(true); } });
@@ -1386,9 +1440,11 @@ function init() {
   $('#importBtn').addEventListener('click', () => $('#importFile').click());
   $('#importFile').addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importBackup(f); ev.target.value = ''; });
 
-  window.addEventListener('storage', ev => { if (ev.key === KEY) { db = load(); renderAll(); renderPlace(); } if (ev.key === THEME_KEY) renderTheme(); });
+  window.addEventListener('storage', ev => { if (ev.key === KEY) { db = load(); renderAll(); renderChoices(); } if (ev.key === THEME_KEY) renderTheme(); });
 
   setSport(db.sport || 'gym');
+  if (db.fav.gym.length) pickArea = 'fav';
+  hadFavs = { gym: db.fav.gym.length, cali: db.fav.cali.length };
   renderAll();
   renderGym();
   const run = activeRun(); // reopened in the middle of a workout

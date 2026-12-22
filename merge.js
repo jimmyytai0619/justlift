@@ -33,6 +33,12 @@ export function cleanEntry(e) {
   return null;
 }
 
+// Favourites: lists of exercise names, skill keys and 'gym:branch'. Both copies are kept, without doubles.
+export function mergeFav(...all) {
+  const list = k => [...new Set(all.flatMap(f => (Array.isArray(f?.[k]) ? f[k].filter(x => typeof x === 'string' && x.trim()) : [])))];
+  return { gym: list('gym'), cali: list('cali'), climb: list('climb') };
+}
+
 export function mergeData(a, b) {
   const deleted = {};
   for (const src of [a?.deleted, b?.deleted]) {
@@ -55,5 +61,5 @@ export function mergeData(a, b) {
     x.d < y.d ? -1 : x.d > y.d ? 1 : (Number(x.t) || 0) - (Number(y.t) || 0));
   const workouts = newest([...(a?.workouts || []), ...(b?.workouts || [])]) // backups from before workouts have none
     .filter(w => typeof w.name === 'string' && Array.isArray(w.items) && w.items.length && w.items.every(n => typeof n === 'string'));
-  return { entries, workouts, deleted };
+  return { entries, workouts, deleted, fav: mergeFav(a?.fav, b?.fav) };
 }

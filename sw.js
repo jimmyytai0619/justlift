@@ -2,10 +2,10 @@
 // The list below is written by scripts/release.mjs. Run it before every push: it gives each file its fingerprint.
 const FILES = {
   '/index.html': 'afd0c4d265da56b2',
-  '/app.js': 'ef931bb5ce04ea78',
+  '/app.js': '1a1aa20ae129846f',
   '/merge.js': '6304ece7e92ad131',
   '/exercises.js': '05e8461e35144898',
-  '/gyms.js': '9e6cfdcf8021858e',
+  '/gyms.js': '80c1ede498bb208f',
   '/style.css': '127e0ccdb40ebfd7',
   '/manifest.webmanifest': '056f5fa5e8ffa26d',
   '/icon-192.png': 'bbca62967606395d',

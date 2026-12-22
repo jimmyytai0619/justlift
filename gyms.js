@@ -15,7 +15,7 @@ export const GYMS = {
   camp5: {
     name: 'Camp5',
     branches: { '1utama': '1 Utama', ecocity: 'KL Eco City', kleast: 'KL East', utropolis: 'Utropolis', jumpa: 'Jumpa (closed)', paradigm: 'Paradigm JB' },
-    outside: ['paradigm'], // Johor: not offered, only the KL area is. Kept so climbs saved there still show.
+    hidden: ['jumpa', 'paradigm'], // not offered: closed since 21 Dec 2026, and in Johor. Kept so climbs saved there still show.
     grades: [
       camp5('pink', 'Pink', 'VB–V1', '#d93277'), camp5('blue', 'Blue', 'V0–V2', '#4eaae8'), camp5('yellow', 'Yellow', 'V1–V3', '#fbe04a'),
       camp5('orange', 'Orange', 'V2–V4', '#e27038'), camp5('green', 'Green', 'V3–V5', '#4ca55c'), camp5('purple', 'Purple', 'V4–V6', '#94308b'),
@@ -33,7 +33,8 @@ export const GYMS = {
   },
   bhub: {
     name: 'BHub',
-    branches: { pj: 'Seksyen 51A, PJ', hextar: 'Hextar (opening soon)' },
+    branches: { pj: 'Seksyen 51A, PJ', hextar: 'Hextar' },
+    hidden: ['hextar'], // not open yet: remove this line when it opens
     grades: [
       { k: '1', n: 'B1', v: 'VB', c: '#ffffff' }, { k: '2', n: 'B2', v: 'V0', c: '#a4d233' }, { k: '3', n: 'B3', v: 'V1', c: '#f0d02c' },
       { k: '4', n: 'B4', v: 'V2–V3', c: '#3d57a8' }, { k: '5', n: 'B5', v: 'V3–V4', c: '#5b2d8a' }, { k: '6', n: 'B6', v: 'V4–V5', c: '#f08a3c' },

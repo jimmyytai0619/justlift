@@ -720,7 +720,7 @@ function renderPlace(open = !db.place) {
   $('#k-title').classList.toggle('hidden', !!p);
   $('#k-places').classList.toggle('hidden', !open);
   $('#k-rest').classList.toggle('hidden', open);
-  if (open) $('#k-places').innerHTML = Object.entries(GYMS).map(([id, g]) => `<div class="place"><h3>${g.name}</h3><div class="chips wrap">${Object.entries(g.branches).filter(([b]) => !g.outside?.includes(b)).map(([b, n]) =>
+  if (open) $('#k-places').innerHTML = Object.entries(GYMS).map(([id, g]) => `<div class="place"><h3>${g.name}</h3><div class="chips wrap">${Object.entries(g.branches).filter(([b]) => !g.hidden?.includes(b)).map(([b, n]) =>
     `<button type="button" data-g="${id}" data-b="${b}" class="${p && p.gym === id && p.br === b ? 'on' : ''}">${n}</button>`).join('')}</div></div>`).join('');
   if (!p) return;
   btn.innerHTML = `<span><b>${gym.name}</b><small>${gym.branches[p.br]}</small></span><em>${open ? 'Close' : 'Change'}</em>`;

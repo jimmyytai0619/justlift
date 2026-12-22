@@ -14,7 +14,8 @@ const FONT = ['3', '4', '5', '5+', '6A', '6B', '6C', '7A', '7A+', '7B', '7C', '7
 export const GYMS = {
   camp5: {
     name: 'Camp5',
-    branches: { '1utama': '1 Utama', ecocity: 'KL Eco City', kleast: 'KL East', utropolis: 'Utropolis', paradigm: 'Paradigm JB', jumpa: 'Jumpa (closed)' },
+    branches: { '1utama': '1 Utama', ecocity: 'KL Eco City', kleast: 'KL East', utropolis: 'Utropolis', jumpa: 'Jumpa (closed)', paradigm: 'Paradigm JB' },
+    outside: ['paradigm'], // Johor: not offered, only the KL area is. Kept so climbs saved there still show.
     grades: [
       camp5('pink', 'Pink', 'VB–V1', '#d93277'), camp5('blue', 'Blue', 'V0–V2', '#4eaae8'), camp5('yellow', 'Yellow', 'V1–V3', '#fbe04a'),
       camp5('orange', 'Orange', 'V2–V4', '#e27038'), camp5('green', 'Green', 'V3–V5', '#4ca55c'), camp5('purple', 'Purple', 'V4–V6', '#94308b'),

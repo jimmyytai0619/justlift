@@ -19,6 +19,7 @@ Live: https://just-lift.vercel.app
 | `merge.js` | Checks entries and combines a backup with the log |
 | `sw.js` | Makes the app work offline |
 | `scripts/icons.mjs` | Draws the app icons |
+| `scripts/release.mjs` | Run before every push: marks the new version for phones |
 
 There is no build step and nothing to install.
 
@@ -38,4 +39,4 @@ Push to `main`. Vercel updates the live app by itself, usually within a minute. 
 
 - Never change the storage key `pb:v1` in `app.js`.
 - Never rename or remove an exercise, skill key or climb style in `exercises.js`, or a gym, branch or grade in `gyms.js`. Saved logs point to them.
-- When any file changes, raise the version in `sw.js` (`CACHE`), so phones get the update.
+- Before every push, run `node scripts/release.mjs`. Without it, phones don't take the update.

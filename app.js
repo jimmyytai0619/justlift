@@ -613,7 +613,7 @@ function renderSkill(open) {
   $('#c-area').classList.toggle('hidden', !open);
   $('#c-area').innerHTML = areaChips(skillArea, SKILL_AREAS);
   $('#c-grid').innerHTML = !open ? '' : Object.keys(SKILL_INFO).filter(k => k === 'custom' || SKILLS[k].area === skillArea).map(k =>
-    `<button type="button" class="stile${k === cur ? ' on' : ''}" data-k="${k}" aria-pressed="${k === cur}"><b>${esc(skillName(k))}</b>${mPic(SKILL_INFO[k])}</button>`).join('');
+    `<button type="button" class="stile${skillChosen && k === cur ? ' on' : ''}" data-k="${k}" aria-pressed="${skillChosen && k === cur}"><b>${esc(skillName(k))}</b>${mPic(SKILL_INFO[k])}</button>`).join('');
 }
 function setMetric(m) {
   caliMetric = m;
@@ -720,7 +720,7 @@ function renderPlace(open = !db.place) {
   $('#k-title').classList.toggle('hidden', !!p);
   $('#k-places').classList.toggle('hidden', !open);
   $('#k-rest').classList.toggle('hidden', open);
-  if (open) $('#k-places').innerHTML = Object.entries(GYMS).map(([id, g]) => `<div class="place"><h3>${g.name}</h3><div class="chips wrap">${Object.entries(g.branches).map(([b, n]) =>
+  if (open) $('#k-places').innerHTML = Object.entries(GYMS).map(([id, g]) => `<div class="place"><h3>${g.name}</h3><div class="chips wrap">${Object.entries(g.branches).filter(([b]) => !g.outside?.includes(b)).map(([b, n]) =>
     `<button type="button" data-g="${id}" data-b="${b}" class="${p && p.gym === id && p.br === b ? 'on' : ''}">${n}</button>`).join('')}</div></div>`).join('');
   if (!p) return;
   btn.innerHTML = `<span><b>${gym.name}</b><small>${gym.branches[p.br]}</small></span><em>${open ? 'Close' : 'Change'}</em>`;

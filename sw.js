@@ -1,11 +1,35 @@
 // Offline support: the app opens and works with no signal.
-const CACHE = 'justlift-v16';
-const SHELL = ['/', '/index.html', '/app.js', '/merge.js', '/exercises.js', '/gyms.js', '/style.css', '/manifest.webmanifest',
-  '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+// The list below is written by scripts/release.mjs. Run it before every push: it gives each file its fingerprint.
+const FILES = {
+  '/index.html': 'afd0c4d265da56b2',
+  '/app.js': 'ed8a13ffb7c00782',
+  '/merge.js': '6304ece7e92ad131',
+  '/exercises.js': '05e8461e35144898',
+  '/gyms.js': '9e6cfdcf8021858e',
+  '/style.css': '9a7fb40a85f9d991',
+  '/manifest.webmanifest': '056f5fa5e8ffa26d',
+  '/icon-192.png': 'bbca62967606395d',
+  '/icon-512.png': '24d6f07144faaf2a',
+  '/apple-touch-icon.png': '4066d7ced4ca9ec9',
+};
+// release-end
+const CACHE = 'justlift-' + Object.values(FILES).map(h => h.slice(0, 6)).join('');
 
-// The version above changes with every release. Each version keeps its own full set of files.
+// Take a new version only when every file matches its fingerprint. While an update is still spreading over
+// the servers, old and new files can be mixed: then nothing changes and the browser tries again later.
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const got = await Promise.all(Object.entries(FILES).map(async ([path, want]) => {
+      const res = await fetch(path, { cache: 'reload' });
+      const body = await res.clone().arrayBuffer();
+      if (!res.ok || hex(await crypto.subtle.digest('SHA-256', body)).slice(0, 16) !== want) throw new Error('not the new version yet: ' + path);
+      return [path, res];
+    }));
+    const cache = await caches.open(CACHE);
+    await Promise.all(got.map(([path, res]) => cache.put(path, res)));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()

@@ -29,6 +29,10 @@ python3 -m http.server 5179
 
 Then open http://localhost:5179
 
+## Publish
+
+Push to `main`. Vercel updates the live app by itself, usually within a minute. Other branches get their own preview link.
+
 ## Rules to keep saved logs safe
 
 - Never change the storage key `pb:v1` in `app.js`.

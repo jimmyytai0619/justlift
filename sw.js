@@ -1,5 +1,5 @@
 // Offline support: the app opens and works with no signal.
-const CACHE = 'justlift-v14';
+const CACHE = 'justlift-v15';
 const SHELL = ['/', '/index.html', '/app.js', '/merge.js', '/exercises.js', '/style.css', '/manifest.webmanifest',
   '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 

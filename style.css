@@ -222,12 +222,6 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .picker { margin: 0 0 24px; }
 .picker .chips { margin: 0 0 12px; }
 .picker .chips button { padding: 0 13px; font-size: 14px; }
-.mgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.mtile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px 12px; border-radius: 16px; background: var(--surface); text-align: center; }
-.mtile:active, .mtile.on { background: var(--tint); }
-.mtile svg { width: 100%; max-width: 80px; aspect-ratio: 1; }
-.mtile b { font-size: 13px; line-height: 1.25; font-weight: 600; }
-.mtile span { font-size: 12px; line-height: 1.3; color: var(--muted); }
 .mpic polyline, .mpic circle, .mpic path { stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .mpic .p { stroke: var(--accent); stroke-width: 3; }
 .mpic circle.p { fill: var(--accent); stroke-width: 0; }
@@ -239,10 +233,6 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .mpic .a { stroke: var(--text); stroke-width: 2; }
 
 /* climb styles: word, then picture; the picture moves while selected */
-.styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
-.stile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px 8px; border-radius: 16px; background: var(--surface); color: var(--text); }
-.stile b { font-size: 12px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; }
-.stile svg { width: 54px; height: 54px; margin-top: auto; }
 .skill { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 20px; padding: 8px 16px 8px 8px; border-radius: 20px; background: var(--surface); text-align: left; }
 .skill svg { flex: none; width: 72px; height: 72px; }
 .skill span { flex: 1; min-width: 0; }
@@ -254,8 +244,6 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 #c-area { margin-top: -8px; }
 .skill.hidden + #c-area { margin-top: 6px; }
 #c-grid [data-k=custom] { order: 1; }
-.stile.on { background: var(--tint); box-shadow: inset 0 0 0 2px var(--accent); }
-@media (max-width: 359px) { .styles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .on .mv { animation: 1.5s ease-in-out infinite alternate; }
 .on .pull { animation-name: st-pull; }
 .on .slip { animation-name: st-slip; }
@@ -382,12 +370,6 @@ details b { color: var(--text); font-weight: 600; }
 .pill.ok { visibility: hidden; }
 .card h2, .card h3, h2.section { font-weight: 600; }
 .card > h2, .picker > h2 { margin-bottom: 14px; }
-.mtile, .stile { background: transparent; }
-.mtile { gap: 6px; padding: 12px 6px 14px; }
-.mtile svg { max-width: 88px; }
-.mtile b, .stile b { font-weight: 500; }
-.mtile.on, .stile.on { background: var(--surface); box-shadow: none; }
-.mtile.on b, .stile.on b { font-weight: 700; }
 .search { background: var(--surface); margin: 0 0 8px; }
 #g-own .btn { background: var(--surface); }
 .chips.words { gap: 18px; margin: 0 -20px 10px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
@@ -421,7 +403,6 @@ table.t td:first-child { white-space: nowrap; }
 .btn { padding: 8px 16px; }
 .addrow .btn { padding: 0; }
 .wrow { padding: 6px 0; }
-.mtile { padding-inline: 2px; }
 #w-title:focus { outline: 0; }
 @media (max-width: 359px) {
   .row2 { gap: 12px; }
@@ -443,3 +424,12 @@ table.t td:first-child { white-space: nowrap; }
 #k-note:empty { display: none; }
 #k-where { margin-bottom: 24px; }
 .pyr { grid-template-columns: minmax(34px, max-content) 1fr 24px; }
+
+/* picture tiles: one look for gym, calisthenics and climb styles. Word first, then picture. */
+.mgrid, .styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.styles { margin: 8px 0; }
+.mtile, .stile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 2px; border-radius: 16px; color: var(--text); text-align: center; }
+.mtile b, .stile b { order: 0; font-size: 13px; line-height: 1.25; font-weight: 500; }
+.mtile svg, .stile svg { order: 1; width: 88px; height: 88px; margin-top: auto; }
+.mtile:active, .stile:active, .mtile.on, .stile.on { background: var(--surface); }
+.mtile.on b, .stile.on b { font-weight: 700; }

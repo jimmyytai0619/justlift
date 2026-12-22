@@ -308,7 +308,7 @@ function fillGymFromLast() {
 let pickArea = 'chest';
 const areaChips = (area, groups = AREAS) => Object.entries(groups).map(([k, v]) => `<button type="button" data-a="${k}" class="${k === area ? 'on' : ''}">${v}</button>`).join('');
 const tilesFor = (list, isOn) => list.map(m =>
-  `<button type="button" class="mtile${isOn(m.n) ? ' on' : ''}" data-n="${esc(m.n)}">${mPic(m)}<b>${esc(m.n).replace(/-/g, '\u2011')}</b></button>`).join('');
+  `<button type="button" class="mtile${isOn(m.n) ? ' on' : ''}" data-n="${esc(m.n)}">${mPic(m)}<b>${esc(m.n).replace(/-(?=up\b)/g, '\u2011')}</b></button>`).join('');
 const machineTiles = (area, isOn) => tilesFor(MACHINES.filter(m => m.a === area), isOn);
 let pickerOpen = true;
 const loose = n => gymKey(n).replace(/-/g, ' '); // for matching only; saved names keep their own key

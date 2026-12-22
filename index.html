@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JustLift</title>
+<meta name="description" content="Training log for gym, calisthenics and bouldering that finds where you're stuck and what to change.">
+<meta name="theme-color" content="#ffffff">
+<script>
+// Runs before the page draws, so it never flashes the wrong colours. No choice saved means: follow the phone.
+(function () {
+  var dark = matchMedia('(prefers-color-scheme: dark)');
+  window.applyTheme = function () {
+    var t = null;
+    try { t = localStorage.getItem('pb:theme'); } catch (e) {}
+    var d = t === 'dark' || (t !== 'light' && dark.matches);
+    document.documentElement.dataset.theme = d ? 'dark' : 'light';
+    document.querySelector('meta[name=theme-color]').content = d ? '#111111' : '#ffffff';
+  };
+  applyTheme();
+  if (dark.addEventListener) dark.addEventListener('change', function () { applyTheme(); });
+})();
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="JustLift">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>JustLift</h1>
+  <div>
+    <button id="syncPill" class="pill" type="button" title="Backup status">…</button>
+    <button id="themeBtn" type="button"><svg class="ico moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg><svg class="ico sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.400-6.400-1.400 1.400M7 17l-1.400 1.400m12.800 0L17 17M7 7 5.600 5.600"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <!-- LOG -->
+  <section id="tab-log" class="tab active" aria-label="Log">
+    <div id="welcome" class="intro hidden">
+      <h2>Log your training in 3 steps</h2>
+      <ol>
+        <li><b>Choose what you did</b><span>Tap a picture. No typing needed.</span></li>
+        <li><b>Set the numbers</b><span>Use the minus and plus buttons.</span></li>
+        <li><b>Tap Save</b><span>It stays on this phone. No account.</span></li>
+      </ol>
+      <p>After 3 sessions of the same thing, <b>Tips</b> shows if you're stuck and what to change.</p>
+      <button type="button" class="primary" id="welcomeOk">Start</button>
+      <button type="button" class="link wide" id="welcomeRestore">I have a backup file</button>
+      <p id="iosHint" class="small muted hidden">Do this first: tap <b>Share</b>, then <b>Add to Home Screen</b>, and always open it from there. It keeps its own log.</p>
+    </div>
+
+    <div class="sports" id="sportSeg">
+      <button type="button" data-s="gym">Gym</button>
+      <button type="button" data-s="cali">Calisthenics</button>
+      <button type="button" data-s="climb">Bouldering</button>
+    </div>
+
+    <!-- SAVED WORKOUTS -->
+    <div class="logform" data-s="gym">
+      <div id="w-list"></div>
+      <div id="w-edit" class="card hidden">
+        <h2 id="w-title" tabindex="-1">New workout</h2>
+        <label class="field">Name <input id="w-name" placeholder="e.g. Pull day" maxlength="40" autocomplete="off"></label>
+        <div id="w-items"></div>
+        <div class="addrow"><div class="field">Add an exercise <input id="w-add" aria-label="Add an exercise" maxlength="60" list="g-list" placeholder="Type a name" autocomplete="off"></div><button type="button" class="btn" id="w-addbtn">Add</button></div>
+        <div id="w-mine"></div>
+        <div class="lbl">Or tap pictures</div>
+        <div class="picker">
+          <div class="chips words" id="w-area"></div>
+          <div class="mgrid" id="w-grid"></div>
+        </div>
+        <button type="button" class="primary" id="w-save">Save workout</button>
+        <div class="wactions"><button type="button" class="btn" id="w-cancel">Cancel</button><button type="button" class="btn" id="w-del">Delete</button></div>
+      </div>
+    </div>
+
+    <!-- GYM -->
+    <form id="f-gym" novalidate class="card logform" autocomplete="off" data-s="gym">
+      <div id="g-repeat"></div>
+      <input type="hidden" id="g-ex">
+      <datalist id="g-list"></datalist>
+      <button type="button" id="g-pick" class="skill on"></button>
+      <div id="g-picker" class="picker">
+        <h2>Choose an exercise</h2>
+        <input type="search" id="g-q" maxlength="60" class="search" placeholder="Search, e.g. bench" aria-label="Search exercises" autocomplete="off" enterkeyhint="search">
+        <div class="chips words" id="g-area"></div>
+        <div class="mgrid" id="g-mgrid"></div>
+        <div id="g-own"></div>
+      </div>
+      <div id="g-rest">
+      <div class="hint" id="g-last"></div>
+      <div class="field hero"><span id="g-wlabel">Weight (kg)</span>
+        <div class="stepper" data-step="2.5" data-min="0"><button type="button" class="dec" aria-label="Weight in kg: less">−</button><input id="g-kg" aria-label="Weight in kg" type="number" inputmode="decimal" step="any" min="0" value="20"><button type="button" class="inc" aria-label="Weight in kg: more">+</button></div>
+      </div>
+      <div class="row2">
+        <div class="field">Reps
+          <div class="stepper" data-step="1" data-min="1"><button type="button" class="dec" aria-label="Reps: less">−</button><input id="g-reps" aria-label="Reps" type="number" inputmode="numeric" min="1" value="5"><button type="button" class="inc" aria-label="Reps: more">+</button></div>
+        </div>
+        <div class="field">Sets
+          <div class="stepper" data-step="1" data-min="1"><button type="button" class="dec" aria-label="Sets: less">−</button><input id="g-sets" aria-label="Sets" type="number" inputmode="numeric" min="1" value="3"><button type="button" class="inc" aria-label="Sets: more">+</button></div>
+        </div>
+      </div>
+      <p class="tiny muted center" id="g-help">Reps: how many times you lift. Sets: how many rounds.</p>
+      <button type="button" class="morebtn" data-more="g-more" data-label="More options"></button>
+      <div id="g-more" class="hidden">
+      <div class="field">How hard was it? (RPE)
+        <div class="chips" id="g-rpe">
+          <button type="button" data-v="6">6</button><button type="button" data-v="7">7</button><button type="button" data-v="8">8</button><button type="button" data-v="9">9</button><button type="button" data-v="10">10</button>
+        </div>
+        <div class="tiny muted">10 means nothing left. 8 means you could do 2 more reps.</div>
+      </div>
+      <label class="field">Date <input type="date" id="g-date" class="date"></label>
+      </div>
+      <button class="primary" type="submit">Save</button>
+      </div>
+    </form>
+
+    <div class="logform" data-s="gym" id="w-newbox"></div>
+
+    <!-- CALISTHENICS -->
+    <form id="f-cali" novalidate class="card logform hidden" autocomplete="off" data-s="cali">
+      <div id="c-repeat"></div>
+      <h2 id="c-title">Choose a skill</h2>
+      <button type="button" id="c-pick" class="skill on"></button>
+      <div class="chips words hidden" id="c-area"></div>
+      <div class="styles hidden" id="c-grid"></div>
+      <select id="c-skill" class="hidden" aria-hidden="true" tabindex="-1"></select>
+      <div id="c-rest">
+      <label class="field hidden" id="c-custom-wrap">Skill name <input id="c-custom" maxlength="60" placeholder="e.g. Ring muscle-up"></label>
+      <label class="field" id="c-step-wrap">Level <select id="c-step"></select></label>
+      <div class="ladder" id="c-ladder"></div>
+      <div class="hint" id="c-last"></div>
+      <div class="row2">
+        <div class="field"><span id="c-vlabel">Seconds held</span>
+          <div class="stepper" data-step="1" data-min="0"><button type="button" class="dec" aria-label="Best result: less">−</button><input id="c-v" aria-label="Best result" type="number" inputmode="numeric" min="0" value="5"><button type="button" class="inc" aria-label="Best result: more">+</button></div>
+        </div>
+        <div class="field">Sets
+          <div class="stepper" data-step="1" data-min="1"><button type="button" class="dec" aria-label="Sets: less">−</button><input id="c-sets" aria-label="Sets" type="number" inputmode="numeric" min="1" value="3"><button type="button" class="inc" aria-label="Sets: more">+</button></div>
+        </div>
+      </div>
+      <button type="button" class="morebtn" data-more="c-more" data-label="More options"></button>
+      <div id="c-more" class="hidden">
+      <div class="field">Count
+        <div class="seg small" id="c-metric">
+          <button type="button" data-m="hold">Hold (seconds)</button>
+          <button type="button" data-m="reps">Reps</button>
+        </div>
+      </div>
+      <div class="field">Added weight (kg)
+        <div class="stepper" data-step="2.5" data-min="0"><button type="button" class="dec" aria-label="Added weight in kg: less">−</button><input id="c-add" aria-label="Added weight in kg" type="number" inputmode="decimal" step="any" min="0" value="0"><button type="button" class="inc" aria-label="Added weight in kg: more">+</button></div>
+      </div>
+      <label class="field">Date <input type="date" id="c-date" class="date"></label>
+      </div>
+      <button class="primary" type="submit">Save</button>
+      </div>
+    </form>
+
+    <!-- BOULDERING -->
+    <div id="f-climb" class="card logform hidden" data-s="climb">
+      <h2>Did you finish the climb?</h2>
+      <div class="field">
+        <div class="seg" id="k-res">
+          <button type="button" data-r="flash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>First try</button>
+          <button type="button" data-r="send"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Yes</button>
+          <button type="button" data-r="try"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>Not yet</button>
+        </div>
+      </div>
+      <button type="button" id="k-pick" class="skill on" aria-expanded="false"></button>
+      <div id="k-box" class="hidden">
+        <div class="chips words" id="k-group"></div>
+        <div class="styles" id="k-style"></div>
+      </div>
+      <h2>Tap the grade to save</h2>
+      <div class="field">
+        <div class="grades" id="k-grades"></div>
+      </div>
+      <div id="k-today"></div>
+      <button type="button" class="morebtn" data-more="k-more" data-label="Change the date"></button>
+      <div id="k-more" class="hidden">
+      <label class="field">Date <input type="date" id="k-date" class="date"></label>
+      </div>
+    </div>
+
+    <h2 class="section" id="recent">Your log</h2>
+    <div id="history"></div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section id="tab-progress" class="tab" aria-label="Progress">
+    <div class="sports" id="pSeg">
+      <button type="button" data-s="gym">Gym</button>
+      <button type="button" data-s="cali">Calisthenics</button>
+      <button type="button" data-s="climb">Bouldering</button>
+    </div>
+    <label class="field" id="p-item-wrap"><select id="p-item" aria-label="Exercise or skill"></select></label>
+    <div id="p-body"></div>
+  </section>
+
+  <!-- COACH -->
+  <section id="tab-coach" class="tab" aria-label="Tips">
+    <h2 class="section first">Where you're stuck</h2>
+    <p class="lead">No new best in 3 weeks, even after 3 or more sessions.</p>
+    <div id="coach"></div>
+    <h2 class="section">This week's load</h2>
+    <p class="lead">Pulling and climbing tire the same back, elbows and fingers. Too much in a week can stall you.</p>
+    <div id="load"></div>
+  </section>
+
+  <!-- MORE -->
+  <section id="tab-more" class="tab" aria-label="Backup">
+    <div class="card">
+      <h2 class="section first">Backup</h2>
+      <p class="lead">Your log is saved only on this phone. A backup file keeps it safe if you lose the phone, switch phones or clear your browser.</p>
+      <button type="button" class="primary" id="exportBtn">Export backup</button>
+      <div class="wactions"><button type="button" class="btn" id="importBtn">Restore backup</button></div>
+      <p id="backupInfo" class="small muted"></p>
+      <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+    </div>
+    <div class="card">
+      <h2>Light or dark</h2>
+      <div class="seg" id="themeSeg">
+        <button type="button" data-t="auto">Same as phone</button>
+        <button type="button" data-t="light">Light</button>
+        <button type="button" data-t="dark">Dark</button>
+      </div>
+    </div>
+    <details><summary>How to use JustLift</summary>
+      <ul>
+        <li><b>Log:</b> choose what you did, set the numbers, tap Save.</li>
+        <li><b>Progress:</b> see if your numbers go up.</li>
+        <li><b>Tips:</b> see where you're stuck and what to change.</li>
+      </ul></details>
+    <details><summary>Where to keep the file</summary>
+      <p>Save it in iCloud or Google Drive, not only on this phone. Make a new one every two weeks. The app will remind you.</p></details>
+    <details><summary>What restoring does</summary>
+      <p>It adds the workouts from the file to this phone. Workouts already here stay, and nothing is added twice. Workouts you deleted stay deleted.</p></details>
+    <details><summary>Add JustLift to your home screen</summary>
+      <p><b>iPhone (Safari):</b> tap Share, then Add to Home Screen.<br><b>Android (Chrome):</b> open the menu, then tap Add to Home screen or Install app.<br>On iPhone this also stops Safari from clearing your log when you haven't opened it for a while.</p>
+      <p><b>Already have a log here?</b> On iPhone the home screen app starts empty. Tap Export backup first, then open JustLift from the home screen and restore that file.</p></details>
+    <details><summary>How the app knows you are stuck</summary>
+      <ul>
+        <li><b>Gym:</b> your estimated 1-rep max, so 80 kg for 5 and 85 kg for 3 can be compared.</li>
+        <li><b>Calisthenics:</b> a higher level wins. On the same level, more added weight wins, then longer holds or more reps.</li>
+        <li><b>Bouldering:</b> the hardest grade you finished each session.</li>
+        <li>You are <b>stuck</b> after 21 days with no new best and 3 or more sessions since.</li>
+      </ul></details>
+    <p class="small muted"><span id="entryCount">0</span> entries saved on this phone</p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-tab="log" class="active" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Log</button>
+  <button type="button" data-tab="progress"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/></svg>Progress</button>
+  <button type="button" data-tab="coach"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h4v-5h8M16 14V6m-3.500 3L16 5.500 19.500 9"/></svg>Tips</button>
+  <button type="button" data-tab="more"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/></svg>Backup</button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

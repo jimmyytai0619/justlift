@@ -1,0 +1,36 @@
+# JustLift
+
+A simple training log for gym, calisthenics and bouldering. It shows when you are stuck and what to change.
+
+Live: https://just-lift.vercel.app
+
+- No account. The log is saved only on the phone (browser storage), with a backup file to export and restore.
+- Works offline and can be added to the home screen.
+- Light and dark mode.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html`, `style.css` | The page and its look |
+| `app.js` | Logging, progress, tips, backup |
+| `exercises.js` | All exercises, skills and climb styles, with their pictures |
+| `merge.js` | Checks entries and combines a backup with the log |
+| `sw.js` | Makes the app work offline |
+| `scripts/icons.mjs` | Draws the app icons |
+
+There is no build step and nothing to install.
+
+## Run it on your computer
+
+```bash
+python3 -m http.server 5179
+```
+
+Then open http://localhost:5179
+
+## Rules to keep saved logs safe
+
+- Never change the storage key `pb:v1` in `app.js`.
+- Never rename or remove an exercise, skill key or climb style in `exercises.js`. Saved logs point to them.
+- When any file changes, raise the version in `sw.js` (`CACHE`), so phones get the update.

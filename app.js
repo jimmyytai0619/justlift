@@ -250,7 +250,7 @@ function wirePreview() {
     const kind = b.dataset.n ? 'gym' : b.dataset.k ? 'cali' : 'climb', key = b.dataset.n || b.dataset.k || b.dataset.v;
     tile = b; stop = playPic($('svg', b), kind, key);
   };
-  const of = ev => ev.target.closest?.('.mtile, .stile');
+  const of = ev => { const b = ev.target.closest?.('.mtile, .stile'); return b && $('svg', b) ? b : null; };
   document.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse') return; const b = of(ev); if (b !== tile) { if (b) start(b); else end(); } });
   document.documentElement.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') end(); });
   document.addEventListener('pointerdown', ev => {
@@ -350,9 +350,37 @@ function showTab(name) {
     if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   window.scrollTo(0, 0);
+  pOpen = false;
   if (name === 'progress') renderProgress();
   if (name === 'coach') renderCoach();
   if (name === 'more') renderMore();
+}
+/* ---------- going back: the arrow, or the phone's own back ---------- */
+const listAt = {}; // where each list was when something was chosen
+const chosen = () => (db.sport === 'gym' ? !pickerOpen && !!$('#g-ex').value : db.sport === 'cali' && skillChosen && $('#c-grid').classList.contains('hidden'));
+const onLog = () => $('#tab-log').classList.contains('active');
+function backToList() {
+  const at = listAt[db.sport];
+  if (db.sport === 'gym') {
+    togglePicker(true);
+    if (at) { pickArea = at.area; $('#g-q').value = at.q; renderPicker(); }
+    $('#g-pick').focus({ preventScroll: true });
+  } else {
+    if (at) skillArea = at.area;
+    renderSkill(true);
+    $('#c-pick').focus({ preventScroll: true });
+  }
+  if (at) window.scrollTo(0, at.y); else toForm(db.sport === 'gym' ? '#f-gym' : '#f-cali');
+}
+function wireBack() {
+  $('#g-back').addEventListener('click', backToList);
+  $('#c-back').addEventListener('click', backToList);
+  // One extra step in the browser's history, so the phone's back goes to the list and does not close the app.
+  document.addEventListener('click', () => setTimeout(() => { if ((chosen() || !onLog()) && !history.state?.inside) history.pushState({ inside: true }, ''); }, 0));
+  window.addEventListener('popstate', () => {
+    if (history.state?.inside || edit) return;
+    if (!onLog()) { if (pOpen) { pOpen = false; renderProgress(); } else showTab('log'); if (chosen()) history.pushState({ inside: true }, ''); } else if (chosen()) backToList(); else history.back();
+  });
 }
 function setSport(s) {
   db.sport = s; persist();
@@ -420,10 +448,10 @@ function renderPicker() {
   const favs = !q && pickArea === 'fav';
   const list = q ? MACHINES.filter(m => hit(m.n)) : favs ? db.fav.gym.map(machineFor).filter(Boolean) : MACHINES.filter(m => m.a === pickArea);
   $('#g-mgrid').innerHTML = tilesFor(list, n => gymKey(n) === cur);
-  const own = q ? gymItems().filter(i => !machineFor(i.name) && hit(i.name)).map(i => i.name) : favs ? db.fav.gym.filter(n => !machineFor(n)) : [];
+  const own = q ? gymItems().filter(i => !machineFor(i.name) && hit(i.name)).map(i => i.name) : favs ? db.fav.gym.filter(n => !machineFor(n)) : newestFirst(gymItems()).filter(i => !machineFor(i.name)).slice(0, 6).map(i => i.name);
   const typed = $('#g-q').value.trim().replace(/\s+/g, ' ');
   const isNew = q && ![...list.map(m => m.n), ...own].some(n => loose(n) === loose(q));
-  $('#g-own').innerHTML = own.map(n => `<button type="button" class="btn" data-n="${esc(n)}">${esc(n)}</button>`).join('')
+  $('#g-own').innerHTML = (own.length && !q && !favs ? '<div class="lbl">Your own</div>' : '') + own.map(n => `<button type="button" class="btn" data-n="${esc(n)}">${esc(n)}</button>`).join('')
     + (isNew ? `<button type="button" class="btn" data-n="${esc(typed)}">Use "${esc(typed)}"</button>` : '');
 }
 function renderGym() {
@@ -431,7 +459,6 @@ function renderGym() {
   $('#g-pick').classList.toggle('hidden', !name);
   $('#g-picker').classList.toggle('hidden', !open);
   $('#g-rest').classList.toggle('hidden', open);
-  $('#g-repeat').classList.toggle('hidden', !open);
   $('#w-list').classList.toggle('away', !open && !activeRun());
   $('#w-newbox').classList.toggle('away', !open);
   $('#g-pick').setAttribute('aria-expanded', open);
@@ -439,6 +466,7 @@ function renderGym() {
   $('#g-wlabel').textContent = isHelp(name) ? 'Help from the machine (kg)' : m?.bw ? 'Added weight (kg)' : 'Weight (kg)';
   if (name) $('#g-pick').innerHTML = `${m ? mPic(m) : ''}<span><b>${esc(name)}</b><small>${m ? esc(m.how) : 'Your own exercise'}</small></span><em>${open ? 'Close' : 'Change'}</em>`;
   if (open) renderPicker();
+  $('#g-back').classList.toggle('hidden', open);
   renderStars(); gymGuide();
 }
 const fitWeight = () => $('#g-kg').classList.toggle('long', $('#g-kg').value.length > 4);
@@ -459,7 +487,7 @@ function wirePicker() {
     if (only.length === 1) choose(only[0].dataset.n); else $('#g-q').blur();
   });
   $('#g-area').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { pickArea = b.dataset.a; renderPicker(); } });
-  const choose = n => { pickGym(n); $('#g-pick').focus({ preventScroll: true }); toForm('#f-gym'); };
+  const choose = n => { listAt.gym = { y: window.scrollY, area: pickArea, q: $('#g-q').value }; pickGym(n); $('#g-pick').focus({ preventScroll: true }); toForm('#f-gym'); };
   for (const box of ['#g-mgrid', '#g-own']) $(box).addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) choose(b.dataset.n); });
 }
 // After a choice the list closes, so bring the next step into view.
@@ -509,21 +537,11 @@ function pickGym(name) {
   $('#g-kg').value = bw ? 0 : 20; $('#g-reps').value = bw ? 10 : 5; $('#g-sets').value = 3;
   $$('#g-rpe button').forEach(b => b.classList.remove('on'));
   fillGymFromLast(); gymLastHint(); togglePicker(false);
-  renderRepeat(); renderRun(); updateMore();
+  renderRun(); updateMore();
 }
 const newestFirst = items => items
   .map(i => ({ ...i, last: i.entries[i.entries.length - 1] }))
   .sort((a, b) => (a.last.d === b.last.d ? b.last.t - a.last.t : a.last.d < b.last.d ? 1 : -1));
-
-function renderRepeat() {
-  const cur = gymKey($('#g-ex').value || '');
-  const gym = newestFirst(gymItems()).slice(0, 6);
-  $('#g-repeat').innerHTML = !gym.length || activeRun() ? '' : `<div class="lbl">Do it again</div><div class="quick scroll">${gym.map(i =>
-    `<button type="button" data-n="${esc(i.name)}" class="${i.key === cur ? 'on' : ''}"><b>${esc(i.name)}</b><span>${setTxt(i.last)}</span></button>`).join('')}</div>`;
-  const cali = newestFirst(caliItems()).slice(0, 6);
-  $('#c-repeat').innerHTML = !cali.length ? '' : `<div class="lbl">Do it again</div><div class="quick scroll">${cali.map(i =>
-    `<button type="button" data-sk="${esc(i.last.sk || '')}" data-n="${esc(i.last.name || '')}"><b>${esc(caliName(i.last))}</b><span>${esc(caliDesc(i.last))}</span></button>`).join('')}</div>`;
-}
 
 let edit = null;
 const RUN_MAX = 12 * 36e5; // a workout left open ends by itself
@@ -559,7 +577,7 @@ function advanceRun(ex) {
     const i = (at + k) % len;
     if (!r.done[i]) { pickGym(r.w.items[i]); return 'next'; }
   }
-  db.run = null; persist(); renderRun(); renderRepeat(); togglePicker(true);
+  db.run = null; persist(); renderRun(); togglePicker(true);
   return 'done';
 }
 
@@ -658,21 +676,13 @@ function rollDay() {
 }
 
 function wireQuick() {
-  $('#g-repeat').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) pickGym(b.dataset.n); });
-  $('#c-repeat').addEventListener('click', ev => {
-    const b = ev.target.closest('button'); if (!b) return;
-    $('#c-skill').value = b.dataset.sk && SKILLS[b.dataset.sk] ? b.dataset.sk : 'custom';
-    if ($('#c-skill').value === 'custom') $('#c-custom').value = b.dataset.n;
-    skillChosen = true;
-    caliSkillChanged(true);
-  });
   const onWorkout = ev => {
     const b = ev.target.closest('[data-w]'); if (!b) return;
     const w = workouts().find(x => x.id === b.dataset.id);
     if (b.dataset.w === 'new') openEditor(null);
     if (b.dataset.w === 'edit') openEditor(w);
     if (b.dataset.w === 'go') pickGym(b.dataset.n);
-    if (b.dataset.w === 'finish') { db.run = null; persist(); renderRun(); renderRepeat(); togglePicker(true); }
+    if (b.dataset.w === 'finish') { db.run = null; persist(); renderRun(); togglePicker(true); }
     if (b.dataset.w === 'start') { db.run = { id: w.id, t: Date.now() }; persist(); pickGym(w.items[0]); }
   };
   $('#w-list').addEventListener('click', onWorkout);
@@ -710,14 +720,18 @@ function renderSkill(open) {
   btn.classList.toggle('hidden', !skillChosen);
   $('#c-title').classList.toggle('hidden', !open);
   $('#c-rest').classList.toggle('hidden', open);
-  $('#c-repeat').classList.toggle('hidden', !open);
   $('#c-grid').classList.toggle('hidden', !open);
   $('#c-area').classList.toggle('hidden', !open);
   if (skillArea === 'fav' && !db.fav.cali.length) skillArea = SKILLS[cur]?.area || 'push';
   $('#c-area').innerHTML = areaChips(skillArea, withFav('cali', SKILL_AREAS));
   const shown = skillArea === 'fav' ? db.fav.cali.filter(k => SKILLS[k]) : Object.keys(SKILL_INFO).filter(k => k === 'custom' || SKILLS[k].area === skillArea);
+  // skills you typed yourself come after "Other", so the name never has to be typed again
+  const own = skillArea === 'fav' ? [] : newestFirst(caliItems()).filter(i => !i.sk && i.last.name), mine = skillChosen && cur === 'custom' ? 'c:' + gymKey($('#c-custom').value) : '';
+  const isOn = k => skillChosen && k === cur && !(k === 'custom' && own.some(i => i.key === mine));
   $('#c-grid').innerHTML = !open ? '' : shown.map(k =>
-    `<button type="button" class="stile${skillChosen && k === cur ? ' on' : ''}${isFav('cali', k) ? ' fav' : ''}" data-k="${k}" aria-pressed="${skillChosen && k === cur}"><b>${esc(skillName(k))}</b>${mPic(SKILL_INFO[k])}</button>`).join('');
+    `<button type="button" class="stile${isOn(k) ? ' on' : ''}${isFav('cali', k) ? ' fav' : ''}" data-k="${k}" aria-pressed="${isOn(k)}"><b>${esc(skillName(k))}</b>${mPic(SKILL_INFO[k])}</button>`).join('')
+    + own.map(i => `<button type="button" class="stile${i.key === mine ? ' on' : ''}" data-k="custom" data-own="${esc(i.last.name)}"><b>${esc(i.name)}</b></button>`).join('');
+  $('#c-back').classList.toggle('hidden', open);
   renderStars(); caliGuide();
 }
 function setMetric(m) {
@@ -964,6 +978,20 @@ function renderWeek() {
   $('#p-week').innerHTML = !all.length ? '' : `<div class="titled"><h2>This week</h2><span class="small muted">${txt(n)}, last week ${last}</span></div>
     <ol class="wk">${now.map(({ d, did }) => `<li class="${did.length ? 'on' : ''}${d === t ? ' today' : ''}"${d === t ? ' aria-current="date"' : ''}><span class="sr">${parseD(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}: ${did.join(', ') || (d > t ? 'not yet' : 'rest')}</span><span aria-hidden="true">${parseD(d).toLocaleDateString(undefined, { weekday: 'short' })}</span><b aria-hidden="true">${parseD(d).getDate()}</b>${did.map(x => `<small aria-hidden="true">${x}</small>`).join('')}</li>`).join('')}</ol>`;
 }
+let pOpen = false;
+const itemPic = it => (it.sk ? SKILL_INFO[it.sk] : it.key in GYMS ? null : machineFor(it.name));
+function renderProgressPick(items, it) {
+  const m = itemPic(it), more = items.length > 1, open = pOpen && more, btn = $('#p-pick');
+  btn.disabled = !more;
+  btn.setAttribute('aria-expanded', open);
+  btn.innerHTML = `${m ? mPic(m) : ''}<span><b>${esc(it.name)}</b>${m ? `<small>${esc(m.how)}</small>` : ''}</span>${more ? `<em>${open ? 'Close' : 'Change'}</em>` : ''}`;
+  $('#p-grid').classList.toggle('hidden', !open);
+  $('#p-body').classList.toggle('hidden', open);
+  $('#p-grid').innerHTML = !open ? '' : items.map(x => {
+    const p = itemPic(x);
+    return `<button type="button" class="mtile${x === it ? ' on' : ''}" data-p="${esc(x.key)}"${p ? (x.sk ? ` data-k="${esc(x.sk)}"` : ` data-n="${esc(p.n)}"`) : ''}>${p ? mPic(p) : ''}<b>${esc(x.name)}</b></button>`;
+  }).join('');
+}
 function renderProgress() {
   renderWeek();
   const s = db.pSport || 'gym';
@@ -971,13 +999,14 @@ function renderProgress() {
   const sel = $('#p-item');
   const body = $('#p-body');
   const items = s === 'gym' ? gymItems() : s === 'cali' ? caliItems() : climbItems();
-  $('#p-item-wrap').classList.toggle('hidden', !items.length);
-  if (!items.length) { body.innerHTML = `<div class="empty">No ${{ gym: 'gym', cali: 'calisthenics', climb: 'bouldering' }[s]} sessions yet. Log some on the Log tab.</div>`; return; }
+  $('#p-pick').classList.toggle('hidden', !items.length);
+  if (!items.length) { $('#p-grid').classList.add('hidden'); body.classList.remove('hidden'); body.innerHTML = `<div class="empty">No ${{ gym: 'gym', cali: 'calisthenics', climb: 'bouldering' }[s]} sessions yet. Log some on the Log tab.</div>`; return; }
   items.sort(lastFirst);
   const prevSel = sel.value;
   sel.innerHTML = items.map(i => `<option value="${esc(i.key)}">${esc(i.name)}</option>`).join('');
   if (items.some(i => i.key === prevSel)) sel.value = prevSel;
   const it = items.find(i => i.key === sel.value) || items[0];
+  renderProgressPick(items, it);
   body.innerHTML = s === 'gym' ? gymProgress(it) : s === 'cali' ? caliProgress(it) : climbProgress(it, items);
 }
 function gymProgress(it) {
@@ -1373,7 +1402,7 @@ document.addEventListener('click', ev => {
     if (now && now !== document.body && now.offsetWidth) return;
     const near = $$('button', box).filter(e => e.offsetWidth && !e.disabled);
     const next = near.find(e => JSON.stringify(e.dataset) === key) || near[Math.min(at, near.length - 1)]
-      || ['#w-title', '#g-pick', '#c-pick', '#k-pick', '#k-where', '#sportSeg .on'].map(s => $(s)).find(e => e?.offsetWidth);
+      || ['#w-title', '#g-pick', '#c-pick', '#k-pick', '#k-where', '#p-pick', '#sportSeg .on'].map(s => $(s)).find(e => e?.offsetWidth);
     next?.focus({ preventScroll: true });
   }, 0);
 }, true);
@@ -1383,7 +1412,6 @@ function renderAll() {
   const names = [...new Set([...gymItems().map(i => i.name), ...MACHINES.map(m => m.n)])];
   $('#g-list').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
   gymLastHint();
-  renderRepeat();
   renderRun();
   updateMore();
   caliHint();
@@ -1405,8 +1433,15 @@ function init() {
 
   $$('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $('#sportSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setSport(b.dataset.s); });
-  $('#pSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { db.pSport = b.dataset.s; persist(); renderProgress(); } });
+  $('#pSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { db.pSport = b.dataset.s; pOpen = false; persist(); renderProgress(); } });
   $('#p-item').addEventListener('change', () => { pBranch = ''; renderProgress(); });
+  $('#p-pick').addEventListener('click', () => { pOpen = !pOpen; renderProgress(); });
+  $('#p-grid').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    $('#p-item').value = b.dataset.p; pBranch = ''; pOpen = false; renderProgress();
+    $('#p-pick').focus({ preventScroll: true });
+    if ($('#p-pick').getBoundingClientRect().top < 70) toForm('#p-pick');
+  });
   $('#p-body').addEventListener('click', ev => { const b = ev.target.closest('[data-br]'); if (b) { pBranch = b.dataset.br; renderProgress(); } });
   $('#syncPill').addEventListener('click', () => showTab('more'));
   $('#themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
@@ -1415,7 +1450,7 @@ function init() {
   renderTheme();
   wireSteppers();
   for (const kind in STARS) $(STARS[kind][0]).addEventListener('click', () => toggleFav(kind));
-  wirePreview();
+  wirePreview(); wireBack();
   document.addEventListener('touchstart', () => {}, { passive: true }); // lets iPhone show pressed buttons
 
   // gym
@@ -1448,13 +1483,14 @@ function init() {
   $('#c-area').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { skillArea = b.dataset.a; renderSkill(true); } });
   $('#c-grid').addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
+    listAt.cali = { y: window.scrollY, area: skillArea };
     $('#c-skill').value = b.dataset.k;
-    if (b.dataset.k === 'custom') $('#c-custom').value = '';
+    if (b.dataset.k === 'custom') $('#c-custom').value = b.dataset.own || '';
     skillChosen = true;
     caliSkillChanged(true); updateMore();
     $('#c-pick').focus({ preventScroll: true });
     toForm('#f-cali');
-    if (b.dataset.k === 'custom') $('#c-custom').focus();
+    if (b.dataset.k === 'custom' && !b.dataset.own) $('#c-custom').focus();
   });
 
   // climb

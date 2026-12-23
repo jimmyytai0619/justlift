@@ -109,6 +109,7 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .intro .link { margin: 6px 0 14px; }
 .search { width: 100%; min-height: 48px; margin: 6px 0 12px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--surface); color: var(--text); font-size: 16px; -webkit-appearance: none; appearance: none; }
 .search::placeholder { color: var(--muted); }
+#g-own .lbl { margin: 20px 0 0; }
 #g-own .btn { margin-top: 8px; background: var(--surface); }
 .skill:not(:has(svg)) { padding: 14px 18px; }
 #k-box { margin: -8px 0 24px; }
@@ -202,9 +203,6 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .quick b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .quick span { font-size: 13px; color: var(--muted); }
 .quick button.on { background: var(--tint); }
-.quick.scroll { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px 24px; padding: 0 20px; scroll-padding: 20px; scrollbar-width: none; }
-.quick.scroll::-webkit-scrollbar { display: none; }
-.quick.scroll button { flex: none; max-width: 220px; }
 .run .quick button.done:not(.on) { background: transparent; color: var(--muted); }
 .runhead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .runhead b { font-size: 19px; letter-spacing: -.015em; overflow-wrap: anywhere; }
@@ -301,7 +299,7 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .howend button { justify-content: flex-end; }
 .howend a { text-decoration-color: var(--line); text-underline-offset: 3px; }
 .guided .skill:not(#k-where) svg { display: none; }
-.guided .skill:not(#k-where) { padding-left: 16px; }
+.guided #k-pick { padding-left: 16px; }
 .guided .skill:not(#k-where) small { display: none; } /* the steps say it */
 .mtile, .stile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
@@ -397,7 +395,6 @@ details b { color: var(--text); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 #w-list .card { margin-bottom: 12px; }
 #w-list .run { margin-bottom: 24px; }
-.quick.scroll { margin-bottom: 18px; }
 #c-more, #g-more, #k-more { margin-top: 4px; }
 #load .stats { margin-top: 28px; }
 #f-cali > .row2 + .field { text-align: center; margin-bottom: 12px; }
@@ -420,9 +417,9 @@ details b { color: var(--text); font-weight: 600; }
 .stepper input { font-weight: 500; }
 .field.hero { margin-bottom: 20px; }
 /* the chosen exercise: a big picture, its name, and a quiet way to change it */
-.skill[aria-expanded=false]:has(svg):not(#k-pick) { flex-direction: column; gap: 4px; margin: -8px 0 16px; padding: 0; background: none; text-align: center; }
-.skill[aria-expanded=false]:has(svg):not(#k-pick) svg { width: 132px; height: 132px; }
-.skill[aria-expanded=false]:has(svg):not(#k-pick) b { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+:is(#g-pick, #c-pick)[aria-expanded=false] { flex-direction: column; gap: 4px; margin: -8px 0 16px; padding: 0; background: none; text-align: center; }
+:is(#g-pick, #c-pick)[aria-expanded=false] svg { width: 132px; height: 132px; }
+:is(#g-pick, #c-pick)[aria-expanded=false] b { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
 .skill em { font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; min-height: 32px; display: grid; place-items: center; }
 #g-last { text-align: center; }
 #c-last { margin-top: 0; }
@@ -435,7 +432,7 @@ details b { color: var(--text); font-weight: 600; }
 .sports button::after { content: ""; position: absolute; inset: 0 -6px; }
 .chips.words button::after { content: ""; position: absolute; inset: 0 -9px; } /* a wider place to tap, same look */
 #themeSeg button:first-child { flex: 1.6; }
-.words button:focus-visible, .quick.scroll button:focus-visible { outline-offset: -2px; }
+.words button:focus-visible { outline-offset: -2px; }
 table.t td:first-child { white-space: nowrap; }
 .nb { white-space: nowrap; }
 .btn { padding: 8px 16px; }
@@ -490,6 +487,12 @@ table.t td:first-child { white-space: nowrap; }
 .star { position: absolute; top: -10px; right: -10px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
 .star.on { color: var(--text); }
 .star.on .ico { fill: currentColor; }
+.back { position: absolute; top: -10px; left: -14px; width: 44px; height: 44px; display: grid; place-items: center; z-index: 1; }
+.pick:not(.row) .skill[aria-expanded=false] b { padding: 0 34px; }
+#p-pick { margin-bottom: 24px; }
+#p-pick:disabled { cursor: default; }
+#p-grid { margin: -8px 0 24px; }
+#p-grid .mtile:not(:has(svg)), .stile[data-own] { overflow-wrap: anywhere; justify-content: center; min-height: 88px; }
 .pick.row { display: flex; align-items: center; gap: 4px; margin-bottom: 24px; }
 .pick.row .skill { margin: 0; }
 .pick.row .star { position: static; flex: none; margin-right: -10px; }

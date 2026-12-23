@@ -82,10 +82,9 @@
 
     <!-- GYM -->
     <form id="f-gym" novalidate class="card logform" autocomplete="off" data-s="gym">
-      <div id="g-repeat"></div>
       <input type="hidden" id="g-ex">
       <datalist id="g-list"></datalist>
-      <div class="pick"><button type="button" id="g-pick" class="skill on"></button><button type="button" id="g-star" class="star hidden" aria-label="Favourite" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.700l5.800-.8z"/></svg></button></div>
+      <div class="pick"><button type="button" id="g-back" class="back hidden" aria-label="Back to the list"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5.500-6.500 6.500 6.500 6.500"/></svg></button><button type="button" id="g-pick" class="skill on"></button><button type="button" id="g-star" class="star hidden" aria-label="Favourite" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.700l5.800-.8z"/></svg></button></div>
       <div id="g-picker" class="picker">
         <h2>Choose an exercise</h2>
         <input type="search" id="g-q" maxlength="60" class="search" placeholder="Search, e.g. bench" aria-label="Search exercises" autocomplete="off" enterkeyhint="search">
@@ -126,9 +125,8 @@
 
     <!-- CALISTHENICS -->
     <form id="f-cali" novalidate class="card logform hidden" autocomplete="off" data-s="cali">
-      <div id="c-repeat"></div>
       <h2 id="c-title">Choose a skill</h2>
-      <div class="pick"><button type="button" id="c-pick" class="skill on"></button><button type="button" id="c-star" class="star hidden" aria-label="Favourite" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.700l5.800-.8z"/></svg></button></div>
+      <div class="pick"><button type="button" id="c-back" class="back hidden" aria-label="Back to the list"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5.500-6.500 6.500 6.500 6.500"/></svg></button><button type="button" id="c-pick" class="skill on"></button><button type="button" id="c-star" class="star hidden" aria-label="Favourite" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.700l5.800-.8z"/></svg></button></div>
       <div class="chips words hidden" id="c-area"></div>
       <div class="styles hidden" id="c-grid"></div>
       <select id="c-skill" class="hidden" aria-hidden="true" tabindex="-1"></select>
@@ -208,7 +206,9 @@
       <button type="button" data-s="cali">Calisthenics</button>
       <button type="button" data-s="climb">Bouldering</button>
     </div>
-    <label class="field" id="p-item-wrap"><select id="p-item" aria-label="Exercise or skill"></select></label>
+    <button type="button" id="p-pick" class="skill on" aria-expanded="false"></button>
+    <div id="p-grid" class="mgrid hidden"></div>
+    <select id="p-item" class="hidden" aria-hidden="true" tabindex="-1"></select>
     <div id="p-body"></div>
   </section>
 
@@ -242,7 +242,7 @@
     </div>
     <details><summary>How to use JustLift</summary>
       <ul>
-        <li><b>Log:</b> choose what you did, set the numbers, tap Save.</li>
+        <li><b>Log:</b> choose what you did, set the numbers, tap Save. The arrow at the top takes you back to the list.</li>
         <li><b>Progress:</b> see if your numbers go up.</li>
         <li><b>Tips:</b> see where you're stuck and what to change.</li>
       </ul></details>

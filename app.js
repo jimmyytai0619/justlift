@@ -949,7 +949,18 @@ const badge = a => ({
 }[a.state]);
 
 /* ---------- PROGRESS tab ---------- */
+// Monday to Sunday: which days had training, and of which kind.
+function renderWeek() {
+  const t = today(), mon = addDays(t, -((parseD(t).getDay() + 6) % 7)), all = live();
+  const did = d => [['gym', 'Gym'], ['cali', 'Cali'], ['climb', 'Climb']].filter(([s]) => all.some(e => e.d === d && e.s === s)).map(x => x[1]);
+  const days = n => Array.from({ length: 7 }, (_, i) => addDays(mon, i - 7 * n));
+  const now = days(0).map(d => ({ d, did: did(d) })), n = now.filter(x => x.did.length).length, last = days(1).filter(d => did(d).length).length;
+  const txt = k => `${k} day${k === 1 ? '' : 's'}`;
+  $('#p-week').innerHTML = !all.length ? '' : `<div class="titled"><h2>This week</h2><span class="small muted">${txt(n)}, last week ${last}</span></div>
+    <ol class="wk">${now.map(({ d, did }) => `<li class="${did.length ? 'on' : ''}${d === t ? ' today' : ''}"${d === t ? ' aria-current="date"' : ''}><span class="sr">${parseD(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}: ${did.join(', ') || (d > t ? 'not yet' : 'rest')}</span><span aria-hidden="true">${parseD(d).toLocaleDateString(undefined, { weekday: 'short' })}</span><b aria-hidden="true">${parseD(d).getDate()}</b>${did.map(x => `<small aria-hidden="true">${x}</small>`).join('')}</li>`).join('')}</ol>`;
+}
 function renderProgress() {
+  renderWeek();
   const s = db.pSport || 'gym';
   $$('#pSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   const sel = $('#p-item');

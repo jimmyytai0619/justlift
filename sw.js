@@ -2,13 +2,13 @@
 // The list below is written by scripts/release.mjs. Run it before every push: it gives each file its fingerprint.
 const FILES = {
   '/index.html': 'c870098ddefbad51',
-  '/app.js': 'dac124cd75749340',
+  '/app.js': '0e0062dfe0561606',
   '/merge.js': '8cd13a6bd63c5bb9',
   '/exercises.js': 'de25e51970d62b5b',
   '/moves.js': '7d6f933023b4b79d',
   '/steps.js': '490662172ab20e39',
   '/gyms.js': 'd1471b66587f1606',
-  '/style.css': 'fdbc456b399b0075',
+  '/style.css': 'd52d527b5f545c38',
   '/manifest.webmanifest': '056f5fa5e8ffa26d',
   '/icon-192.png': 'bbca62967606395d',
   '/icon-512.png': '24d6f07144faaf2a',

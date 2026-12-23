@@ -1301,12 +1301,12 @@ function renderCoach() {
   for (const it of gymItems()) {
     const a = analyze(perDay(it.entries, gymScore(gymKind(it))));
     const best = a.prPoint?.e;
-    cards.push({ a, name: it.name, why: best ? `Best: ${setTxt(best)} on ${fmtD(a.prDate)}${sinceTxt(a.since)}` : '', tips: () => gymAdvice(it, load) });
+    cards.push({ a, pic: itemPic(it), name: it.name, why: best ? `Best: ${setTxt(best)} on ${fmtD(a.prDate)}${sinceTxt(a.since)}` : '', tips: () => gymAdvice(it, load) });
   }
   for (const it of caliItems()) {
     const a = analyze(perDay(sameKind(it), caliScore));
     const best = a.prPoint?.e;
-    cards.push({ a, name: it.name, why: best ? `Best: ${caliDesc(best)} on ${fmtD(a.prDate)}${sinceTxt(a.since)}` : '', tips: () => caliAdvice(it, load) });
+    cards.push({ a, pic: itemPic(it), name: it.name, why: best ? `Best: ${caliDesc(best)} on ${fmtD(a.prDate)}${sinceTxt(a.since)}` : '', tips: () => caliAdvice(it, load) });
   }
   for (const it of climbItems()) {
     const a = analyzeClimbs(it.entries), hardest = hardestOf(it.entries);
@@ -1325,11 +1325,11 @@ function renderCoach() {
       : c.a.state === 'start' ? '<p class="why">Your first session is still your best. That is normal in the first 3 weeks. Try to add 1 rep or a little weight next time.</p>'.replace('1 rep or a little weight', c.climb ? 'one harder climb' : '1 rep or a little weight')
       : c.a.state === 'slow' ? `<p class="why">No new best for ${weeks(c.a.daysSincePR)}, but only ${c.a.since} session${c.a.since === 1 ? '' : 's'} since. Train it more regularly.</p>`
       : '';
-    return `<div class="card coach-card"><div class="titled"><h3>${esc(c.name)}</h3>${badge(c.a)}</div>
+    return `<div class="card coach-card"><div class="tiphead">${c.pic ? mPic(c.pic) : ''}<div><div class="titled"><h3>${esc(c.name)}</h3>${badge(c.a)}</div>${c.pic ? `<p class="why">${esc(c.pic.how)}</p>` : ''}</div></div>
       ${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}${extra}
       ${tips.length ? tips.map(([t, d], i) => `<details${i ? '' : ' open'}><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join('') : ''}
     </div>`;
-  }).join('') + (fresh.length ? `<p class="why few"><b>Need 3 sessions first</b>${fresh.map(c => `<span>${esc(c.name)} <i>${c.a.sessions} of 3${c.climb ? ' since first finish' : ''}</i></span>`).join('')}</p>` : '') + (inactive.length ? `<p class="tiny muted">Not trained in 5+ weeks: ${inactive.map(c => esc(c.name)).join(', ')}</p>` : '');
+  }).join('') + (fresh.length ? `<p class="why few"><b>Need 3 sessions first</b>${fresh.map(c => `<span>${c.pic ? mPic(c.pic) : ''}<u>${esc(c.name)}</u> <i>${c.a.sessions} of 3${c.climb ? ' since first finish' : ''}</i></span>`).join('')}</p>` : '') + (inactive.length ? `<p class="tiny muted">Not trained in 5+ weeks: ${inactive.map(c => esc(c.name)).join(', ')}</p>` : '');
   renderLoad(load);
 }
 

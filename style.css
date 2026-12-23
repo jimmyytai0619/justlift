@@ -361,6 +361,14 @@ table.t th:last-child, table.t td:last-child { text-align: right; padding-right:
 .few b, .few span { display: flex; justify-content: space-between; gap: 12px; color: var(--text); }
 .few b { margin-bottom: 6px; font-weight: 600; }
 .few span { padding: 5px 0; overflow-wrap: anywhere; }
+p.few { margin: 28px 0 0; }
+.few span { align-items: center; min-height: 52px; }
+.few u { flex: 1; min-width: 0; text-decoration: none; }
+.few .mpic { flex: none; width: 48px; height: 48px; }
+.tiphead { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.tiphead > div { flex: 1; min-width: 0; }
+.tiphead .mpic { flex: none; width: 72px; height: 72px; }
+.tiphead .why { margin: 2px 0 0; }
 .few i { flex: none; font-style: normal; color: var(--muted); }
 .coach-card { padding-top: 18px; border-top: 1px solid var(--line); margin-bottom: 18px; }
 .why { font-size: 14px; color: var(--muted); margin: 0 0 6px; }

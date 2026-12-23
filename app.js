@@ -1,4 +1,4 @@
-import { mergeData, mergeFav, cleanEntry } from './merge.js';
+import { mergeData, mergeFav, cleanEntry, cleanWorkouts } from './merge.js';
 import { GYMS, WILD, lowest, rankOf, gradeAt, topRank } from './gyms.js';
 import { AREAS, MACHINES, SKILLS, SKILL_INFO, SKILL_AREAS, STYLES, STYLE_INFO, STYLE_GROUPS, mPic } from './exercises.js';
 import { moveOf, play } from './moves.js';
@@ -52,8 +52,11 @@ function load() {
     const d = JSON.parse(raw || 'null');
     if (d && Array.isArray(d.entries)) {
       const out = Object.assign(blank(), d);
-      out.entries = d.entries.map(cleanEntry).filter(Boolean);
-      if (!Array.isArray(out.workouts)) out.workouts = [];
+      // What this version can't read is kept aside, never thrown away: a newer version may know it.
+      const all = [...d.entries, ...(Array.isArray(d.unread) ? d.unread : [])];
+      out.entries = all.map(cleanEntry).filter(Boolean).sort(byTime);
+      out.unread = all.filter(e => e && typeof e === 'object' && !cleanEntry(e));
+      out.workouts = cleanWorkouts(out.workouts);
       if (!out.deleted || typeof out.deleted !== 'object') out.deleted = {};
       out.fav = mergeFav(out.fav);
       return out;
@@ -62,6 +65,7 @@ function load() {
   if (raw) try { localStorage.setItem(KEY + ':broken', raw); } catch { /* no space for a copy */ }
   return blank();
 }
+const byTime = (a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.t - b.t);
 let db = load();
 let saveFailed = false;
 function persist() {
@@ -81,7 +85,7 @@ const live = () => db.entries.filter(e => !db.deleted[e.id]);
 function addEntry(e) {
   const entry = { id: uid(), t: Date.now(), ...e };
   db.entries.push(entry);
-  db.entries.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.t - b.t));
+  db.entries.sort(byTime);
   persist(); requestPersist(); renderAll();
   return entry;
 }
@@ -100,7 +104,7 @@ function deleteEntry(id) {
 /* ---------- toast ---------- */
 let toastTimer;
 function toast(msg, actionLabel, action) {
-  if (saveFailed && /^(Saved|New best|Hardest|Restored|Deleted|Added|Removed)/.test(msg)) { msg = 'Not saved: this phone has no space left for the app. Export a backup now.'; actionLabel = null; }
+  if (saveFailed && /^(Saved|New best|Hardest|Restored|Updated|Deleted|Added|Removed)/.test(msg)) { msg = 'Not saved: this phone has no space left for the app. Export a backup now.'; actionLabel = null; }
   const el = $('#toast');
   el.innerHTML = `<span>${esc(msg)}</span>${actionLabel ? `<button type="button">${esc(actionLabel)}</button>` : ''}`;
   if (actionLabel) $('button', el).onclick = ev => { ev.currentTarget.onclick = null; el.classList.remove('show'); action(); }; // once, even on a double tap
@@ -258,7 +262,7 @@ function wirePreview() {
     timer = setTimeout(() => { held = true; start(b); }, 350);
   });
   document.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' && !held && at && Math.hypot(ev.clientX - at[0], ev.clientY - at[1]) > 10) clearTimeout(timer); });
-  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => { if (ev.pointerType !== 'mouse') end(); });
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => { if (ev.pointerType === 'mouse') return; end(); if (t === 'pointercancel') held = false; });
   document.addEventListener('click', ev => { if (held && of(ev)) { ev.preventDefault(); ev.stopPropagation(); } held = false; }, true);
   document.addEventListener('contextmenu', ev => { if (of(ev) && (held || at)) ev.preventDefault(); });
 }
@@ -889,8 +893,9 @@ function climbItems() {
     if (!m.has(id)) m.set(id, { key: id, name: id === 'v' ? 'Other gyms (V grades)' : GYMS[id].name, entries: [] });
     m.get(id).entries.push(e);
   }
-  return [...m.values()].reverse().sort((a, b) => (a.entries[a.entries.length - 1].d < b.entries[b.entries.length - 1].d ? 1 : -1));
+  return [...m.values()].sort(lastFirst);
 }
+const lastFirst = (a, b) => -byTime(a.entries[a.entries.length - 1], b.entries[b.entries.length - 1]);
 const hardestOf = es => Math.max(-2, ...es.filter(isSend).map(e => e.g));
 
 /* ---------- charts ---------- */
@@ -968,7 +973,7 @@ function renderProgress() {
   const items = s === 'gym' ? gymItems() : s === 'cali' ? caliItems() : climbItems();
   $('#p-item-wrap').classList.toggle('hidden', !items.length);
   if (!items.length) { body.innerHTML = `<div class="empty">No ${{ gym: 'gym', cali: 'calisthenics', climb: 'bouldering' }[s]} sessions yet. Log some on the Log tab.</div>`; return; }
-  items.sort((a, b) => (a.entries[a.entries.length - 1].d < b.entries[b.entries.length - 1].d ? 1 : -1));
+  items.sort(lastFirst);
   const prevSel = sel.value;
   sel.innerHTML = items.map(i => `<option value="${esc(i.key)}">${esc(i.name)}</option>`).join('');
   if (items.some(i => i.key === prevSel)) sel.value = prevSel;
@@ -1039,7 +1044,7 @@ function climbProgress(it, items) {
   const a = analyzeClimbs(all);
   const sendDays = days.filter(p => p.y > -2);
   const hardest = hardestOf(es), low = lowest(id);
-  const since90 = addDays(today(), -90);
+  const since90 = addDays(today(), -89);
   const recent = es.filter(e => e.d >= since90);
   const sends = recent.filter(isSend);
   const shown = sends.length ? sends : recent;
@@ -1064,7 +1069,7 @@ function climbProgress(it, items) {
     <div class="titled"><h3>Hardest climb each session</h3>${badge(a)}</div>
     <div class="stats">
       ${stat('Hardest ever', hardest > -2 ? `${gName(id, hardest)}${gradeAt(id, hardest).v ? ` <small class="nb">${gradeAt(id, hardest).v}</small>` : ''}` : '—')}
-      ${stat('Sessions in 30 days', days.filter(p => p.d >= addDays(today(), -30)).length)}
+      ${stat('Sessions in 30 days', days.filter(p => p.d >= addDays(today(), -29)).length)}
       ${stat('Last new best', a.prDate && hardest > -2 ? fmtD(a.prDate) : '—')}
     </div>
     ${lineChart(sendDays, { ticks, fmtY: v => gName(id, Math.round(v)) })}
@@ -1103,8 +1108,8 @@ function gymAdvice(it, load) {
   const tips = [], kind = gymKind(it), last = it.entries[it.entries.length - 1];
   const plain = kind === 'body' && !(last.kg > 0); // nothing but your own body
   const pulling = gymCat(it.name) === 'pull' && load.heavy;
-  if (pulling) tips.push(['Check your pulling load', 'Your week has a lot of pulling (see "This week\'s load"). Tired elbows and back slow down pulling lifts.']);
-  const since28 = addDays(today(), -28);
+  if (pulling) tips.push(['Check your pulling load', 'Your week has a lot of pulling (see "Last 7 days"). Tired elbows and back slow down pulling lifts.']);
+  const since28 = addDays(today(), -27);
   const recent = it.entries.filter(e => e.d >= since28);
   const rated = recent.filter(e => e.rpe);
   const avgRpe = rated.length ? rated.reduce((s, e) => s + e.rpe, 0) / rated.length : 0;
@@ -1132,7 +1137,7 @@ function caliAdvice(it, load) {
   const tips = [];
   const last = it.entries[it.entries.length - 1];
   const def = it.sk && SKILLS[it.sk];
-  const since28 = addDays(today(), -28);
+  const since28 = addDays(today(), -27);
   const lately = it.entries.filter(e => e.d >= since28 && e.m === last.m); // advice is about what you can do now
   const topStep = Math.min(Math.max(last.step || 0, ...lately.map(e => e.step || 0)), def ? def.steps.length - 1 : 0);
   const atTop = it.entries.filter(e => (e.step || 0) === topStep && e.m === last.m && e.d >= since28);
@@ -1152,7 +1157,7 @@ function caliAdvice(it, load) {
   } else {
     tips.push(['Add a little each week', `Aim for +1${hold ? ' s' : ' rep'} per week. Do 5–8 sets at 70–80% of your best and rest 2–3 minutes. Stop each set with good form left.`]);
   }
-  const since14 = addDays(today(), -14);
+  const since14 = addDays(today(), -13);
   const sets14 = it.entries.filter(e => e.d >= since14).reduce((s, e) => s + (e.sets || 0), 0);
   if (sets14 / 2 < 6 && !pulling) tips.push(['Practise more often', `About ${setsTxt(Math.round(sets14 / 2))} per week right now. Skills need 6–10 hard sets per week, spread over 2–3 days.`]);
   if (bestV > 0 && !atTop.some(e => e.add > 0) && def && /Weighted/.test(def.steps[def.steps.length - 1]) && topStep >= def.steps.length - 2) {
@@ -1164,7 +1169,7 @@ function caliAdvice(it, load) {
 function climbAdvice(it, load) {
   const tips = [], id = it.key, low = lowest(id), top = topRank(id), name = g => gName(id, g);
   const es = it.entries.filter(e => e.g !== WILD);
-  const since60 = addDays(today(), -60);
+  const since60 = addDays(today(), -59);
   const recent = es.filter(e => e.d >= since60);
   const sends = recent.filter(isSend);
   if (!es.length) return [['Log a graded climb', 'Wild cards can be any grade, so they never count as a best. Log climbs with a grade to see your progress.']];
@@ -1192,7 +1197,7 @@ function climbAdvice(it, load) {
     tips.push(['Widen your pyramid', `Only ${below1} finished at ${name(max - 1)} in 2 months. Aim for 4+ at ${name(max - 1)} and 8+ at ${name(max - 2)}: a wide base makes the next grade feel possible.`]);
   }
   // limit bouldering / projecting
-  const since30 = addDays(today(), -30);
+  const since30 = addDays(today(), -29);
   const triesAbove = recent.filter(e => e.d >= since30 && e.g > max).length;
   if (max >= top) {
     tips.push(['Repeat your hardest climbs', `${name(top)} is the hardest grade here. Finish more climbs at ${name(top - 2)} and ${name(top - 1)} too, and vary the style.`]);
@@ -1202,7 +1207,7 @@ function climbAdvice(it, load) {
     tips.push(['Project one problem', `Pick 1–2 climbs graded ${next} and work on them over 3–4 sessions. Break them into sections, rest 3–5 min between tries, and film yourself to see wasted moves.`]);
   }
   // frequency
-  const days28 = new Set(climbEntries().filter(e => e.d >= addDays(today(), -28)).map(e => e.d)).size;
+  const days28 = new Set(climbEntries().filter(e => e.d >= addDays(today(), -27)).map(e => e.d)).size;
   if (days28 > 16) tips.push(['Rest more', `${days28} climbing days in 4 weeks. Fingers need 48 h to recover: climb 3–4 days a week max.`]);
   else if (days28 < 5) tips.push(['Climb more often', `Only ${days28} climbing day${days28 === 1 ? '' : 's'} in 4 weeks. 2–3 sessions a week is where most people improve fastest.`]);
   if (load.heavy) tips.push(['Too much pulling around climbing', 'Heavy gym pulling the day before climbing leaves your fingers and elbows tired. Climb first in the week, or on fresh days.']);
@@ -1282,21 +1287,20 @@ function renderCoach() {
   cards.sort((x, y) => order[x.a.state] - order[y.a.state]);
   const el = $('#coach');
   if (!cards.length) { el.innerHTML = '<div class="empty">Log a few sessions first. After 3 sessions of something, the app can tell if you\'re stuck.</div>'; renderLoad(load); return; }
-  const active = cards.filter(c => c.a.state !== 'inactive');
+  const active = cards.filter(c => !['inactive', 'new'].includes(c.a.state)), fresh = cards.filter(c => c.a.state === 'new');
   const inactive = cards.filter(c => c.a.state === 'inactive');
   el.innerHTML = active.map(c => {
     const showTips = ['stuck', 'slow', 'none'].includes(c.a.state);
     const tips = showTips ? c.tips() : [];
     const extra = c.a.state === 'up' ? `<p class="why">Last new best ${c.a.daysSincePR <= 0 ? 'today' : c.a.daysSincePR === 1 ? 'yesterday' : `${c.a.daysSincePR} days ago`}. Keep doing what you're doing.</p>`
       : c.a.state === 'start' ? '<p class="why">Your first session is still your best. That is normal in the first 3 weeks. Try to add 1 rep or a little weight next time.</p>'.replace('1 rep or a little weight', c.climb ? 'one harder climb' : '1 rep or a little weight')
-      : c.a.state === 'new' ? `<p class="why">${c.a.sessions} of 3 sessions ${c.climb ? 'since your first finished climb' : 'logged'}.</p>`
       : c.a.state === 'slow' ? `<p class="why">No new best for ${weeks(c.a.daysSincePR)}, but only ${c.a.since} session${c.a.since === 1 ? '' : 's'} since. Train it more regularly.</p>`
       : '';
     return `<div class="card coach-card"><div class="titled"><h3>${esc(c.name)}</h3>${badge(c.a)}</div>
-      ${c.why && c.a.state !== 'new' ? `<p class="why">${esc(c.why)}</p>` : ''}${extra}
+      ${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}${extra}
       ${tips.length ? tips.map(([t, d], i) => `<details${i ? '' : ' open'}><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join('') : ''}
     </div>`;
-  }).join('') + (inactive.length ? `<p class="tiny muted">Not trained in 5+ weeks: ${inactive.map(c => esc(c.name)).join(', ')}</p>` : '');
+  }).join('') + (fresh.length ? `<p class="why few"><b>Need 3 sessions first</b>${fresh.map(c => `<span>${esc(c.name)} <i>${c.a.sessions} of 3${c.climb ? ' since first finish' : ''}</i></span>`).join('')}</p>` : '') + (inactive.length ? `<p class="tiny muted">Not trained in 5+ weeks: ${inactive.map(c => esc(c.name)).join(', ')}</p>` : '');
   renderLoad(load);
 }
 
@@ -1306,7 +1310,7 @@ function renderMore() {
   renderBackupStatus();
 }
 async function exportBackup() {
-  const data = JSON.stringify({ app: 'justlift', version: 1, exported: new Date().toISOString(), entries: db.entries, workouts: db.workouts, deleted: db.deleted, fav: db.fav }, null, 1);
+  const data = JSON.stringify({ app: 'justlift', version: 1, exported: new Date().toISOString(), entries: [...db.entries, ...(db.unread || [])], workouts: db.workouts, deleted: db.deleted, fav: db.fav }, null, 1);
   const name = `justlift-backup-${today()}.json`;
   const done = msg => { db.lastBackup = Date.now(); persist(); renderBackupStatus(); toast(msg); };
   // Phones: the share sheet can save to Files, iCloud or Drive, and tells us when it was cancelled.
@@ -1329,7 +1333,7 @@ async function importBackup(file) {
   try {
     const d = JSON.parse(await file.text());
     if (!d || !Array.isArray(d.entries)) throw new Error('bad');
-    const had = new Set([...db.entries, ...db.workouts].map(x => x.id)), empty = !live().length;
+    const old = new Map([...live(), ...workouts()].map(x => [x.id, x.t])), had = new Set([...db.entries, ...db.workouts].map(x => x.id)), empty = !live().length;
     const m = mergeData(db, d);
     db.entries = m.entries; db.workouts = m.workouts; db.deleted = m.deleted;
     const favs = favCount(); db.fav = m.fav;
@@ -1338,7 +1342,10 @@ async function importBackup(file) {
     persist(); renderAll(); renderChoices();
     const count = (n, one, many) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
     const added = [...count(live().filter(e => !had.has(e.id)).length, 'entry', 'entries'), ...count(workouts().filter(w => !had.has(w.id)).length, 'workout list', 'workout lists'), ...count(favCount() - favs, 'favourite', 'favourites')];
-    toast(added.length ? `Restored: ${added.join(', ')}` : 'Nothing new in that file. Your log is unchanged.');
+    const now = new Map([...live(), ...workouts()].map(x => [x.id, x.t]));
+    const gone = [...old.keys()].filter(id => !now.has(id)).length, newer = [...old].filter(([id, t]) => now.has(id) && now.get(id) !== t).length, bad = d.entries.filter(e => !cleanEntry(e)).length;
+    const said = [added.length ? `Restored: ${added.join(', ')}` : '', newer ? `Updated: ${newer}` : '', gone ? `Removed: ${gone} deleted in that file` : '', bad ? `Could not read: ${bad}` : ''].filter(Boolean);
+    toast(said.length ? said.join('. ') : 'Nothing new in that file. Your log is unchanged.');
   } catch {
     toast('That file is not a JustLift backup');
   }
@@ -1506,7 +1513,7 @@ function init() {
   $('#importBtn').addEventListener('click', () => $('#importFile').click());
   $('#importFile').addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importBackup(f); ev.target.value = ''; });
 
-  window.addEventListener('storage', ev => { if (ev.key === KEY) { db = load(); renderAll(); renderChoices(); } if (ev.key === THEME_KEY) renderTheme(); });
+  window.addEventListener('storage', ev => { if (ev.key === KEY) { const mine = db; db = load(); if (saveFailed) { Object.assign(db, mergeData(db, mine)); persist(); } renderAll(); renderChoices(); } if (ev.key === THEME_KEY) renderTheme(); });
 
   setSport(db.sport || 'gym');
   if (db.fav.gym.length) pickArea = 'fav';

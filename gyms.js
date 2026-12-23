@@ -49,7 +49,7 @@ export const GYMS = {
 export const WILD = -3; // below "nothing finished" (-2)
 export const lowest = id => (id === 'v' ? -1 : 0);
 export const rankOf = (id, k) => {
-  const i = GYMS[id] ? GYMS[id].grades.findIndex(x => x.k === String(k)) : -1;
+  const i = Object.hasOwn(GYMS, id) ? GYMS[id].grades.findIndex(x => x.k === String(k)) : -1;
   return i < 0 ? null : GYMS[id].grades[i].wild ? WILD : i + lowest(id);
 };
 export const gradeAt = (id, rank) => (rank === WILD ? GYMS[id].grades.find(x => x.wild) : GYMS[id].grades[rank - lowest(id)]);

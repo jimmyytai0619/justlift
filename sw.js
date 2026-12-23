@@ -1,14 +1,14 @@
 // Offline support: the app opens and works with no signal.
 // The list below is written by scripts/release.mjs. Run it before every push: it gives each file its fingerprint.
 const FILES = {
-  '/index.html': '460c25efc569cc88',
-  '/app.js': '1e0bdbea57ea5584',
-  '/merge.js': 'f4a318ff014878cf',
-  '/exercises.js': '80de2b46c921bf1d',
-  '/moves.js': '6a4a34dd556c80ad',
-  '/steps.js': '471a96d9e66c5b1f',
-  '/gyms.js': '80c1ede498bb208f',
-  '/style.css': '9f1d8fb71bbffea8',
+  '/index.html': 'fd17001923b84182',
+  '/app.js': '1150fc3b6f7fd1d4',
+  '/merge.js': '8cd13a6bd63c5bb9',
+  '/exercises.js': 'de25e51970d62b5b',
+  '/moves.js': '7d6f933023b4b79d',
+  '/steps.js': '490662172ab20e39',
+  '/gyms.js': 'd1471b66587f1606',
+  '/style.css': '05709349ebcff10c',
   '/manifest.webmanifest': '056f5fa5e8ffa26d',
   '/icon-192.png': 'bbca62967606395d',
   '/icon-512.png': '24d6f07144faaf2a',

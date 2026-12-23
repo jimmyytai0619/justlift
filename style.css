@@ -145,7 +145,7 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 }
 .stepper button:active { background: var(--accent); color: var(--accent-ink); }
 .stepper input {
-  flex: 1; min-width: 0; width: 100%; border: 0; border-radius: 10px; background: transparent; padding: 0; text-align: center; color: var(--text);
+  flex: 1; min-width: 0; width: 100%; border: 0; border-radius: 10px; background: transparent; padding: 0; text-align: center; color: var(--text); min-height: 44px;
   font: 600 32px/1.25 var(--num); font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield;
 }
 .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -154,6 +154,10 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .hero .stepper button { width: 56px; height: 56px; font-size: 26px; }
 .hero .stepper input { font-size: 76px; line-height: 1.1; letter-spacing: -.03em; }
 .row2 .field { text-align: center; margin-bottom: 12px; }
+
+/* soft changes: a screen or list that opens fades in */
+@keyframes appear { from { opacity: 0; } }
+.tab.active, .logform, .picker, #g-rest, #c-rest, #c-grid, #k-box, #k-places, .how { animation: appear .2s ease-out; }
 
 /* choices */
 .seg { display: flex; gap: 2px; background: var(--fill); border-radius: 14px; padding: 3px; margin: 6px 0 8px; }
@@ -298,6 +302,7 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .howend a { text-decoration-color: var(--line); text-underline-offset: 3px; }
 .guided .skill:not(#k-where) svg { display: none; }
 .guided .skill:not(#k-where) { padding-left: 16px; }
+.guided .skill:not(#k-where) small { display: none; } /* the steps say it */
 .mtile, .stile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 /* history */
@@ -311,7 +316,7 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .x:disabled { opacity: .25; }
 .wrow .x { margin: 0; }
 .climbchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
-.climbchips button { min-height: 40px; padding: 0 12px; border-radius: 18px; font: 600 15px/1 var(--num); display: flex; align-items: center; gap: 5px; }
+.climbchips button { min-height: 44px; padding: 0 12px; border-radius: 18px; font: 600 15px/1 var(--num); display: flex; align-items: center; gap: 5px; }
 .climbchips .ico { width: 14px; height: 14px; stroke-width: 2.4; }
 .r-flash { background: var(--accent); color: var(--accent-ink); }
 .r-send { background: var(--tint); }
@@ -355,6 +360,10 @@ table.t th { color: var(--muted); font-weight: 400; font-size: 13px; padding-bot
 table.t th:last-child, table.t td:last-child { text-align: right; padding-right: 0; }
 
 /* plateaus */
+.few b, .few span { display: flex; justify-content: space-between; gap: 12px; color: var(--text); }
+.few b { margin-bottom: 6px; font-weight: 600; }
+.few span { padding: 5px 0; overflow-wrap: anywhere; }
+.few i { flex: none; font-style: normal; color: var(--muted); }
 .coach-card { padding-top: 18px; border-top: 1px solid var(--line); margin-bottom: 18px; }
 .why { font-size: 14px; color: var(--muted); margin: 0 0 6px; }
 details { border-top: 1px solid var(--line); }
@@ -433,6 +442,18 @@ table.t td:first-child { white-space: nowrap; }
 .addrow .btn { padding: 0; }
 .wrow { padding: 6px 0; }
 #w-title:focus { outline: 0; }
+@media (max-height: 640px) { /* the Start button fits on small phones */
+  .intro { padding-top: 0; }
+  .intro h2 { margin-bottom: 8px; font-size: 26px; }
+  .intro ol, .intro p { margin-bottom: 10px; }
+  .intro li { padding: 7px 0; }
+}
+@media (max-width: 299px) { /* page zoom */
+  .row2 { grid-template-columns: minmax(0, 1fr); }
+  .hero .stepper input, .hero .stepper input.long { font-size: 34px; }
+  .wk b { width: 28px; height: 28px; font-size: 13px; }
+  .wk, .wk small { font-size: 10px; }
+}
 @media (max-width: 359px) {
   .how { gap: 10px; }
   .how .mpic { width: 112px; height: 112px; }

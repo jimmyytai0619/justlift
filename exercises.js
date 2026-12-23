@@ -38,7 +38,7 @@ const MACHINES_BASE = [
     d: [M('8,12 8,24'), M('56,12 56,24'), M('22,46 42,46'), H(32,14), P('8,18 24,22 40,22 56,18'), P('32,20 32,44'), P('28,44 26,58'), P('36,44 38,58'), A(16,38,8,30), A(48,38,56,30)] },
   { n: 'Rear delt fly machine', a: 'shoulders', how: 'Open your arms wide behind you',
     d: [M('4,18 4,30'), M('60,18 60,30'), M('22,44 42,44'), H(32,13), P('6,24 58,24'), P('32,19 32,40'), P('28,40 26,58'), P('36,40 38,58'), A(20,34,8,34), A(44,34,56,34)] },
-  { n: 'Face pull', a: 'shoulders', how: 'Pull a rope from high up to your face',
+  { n: 'Face pull', a: 'shoulders', how: 'Pull a rope to your face',
     d: [M('56,6 56,58'), C(56,20,2.5), M('34,18 54,20'), H(22,14), P('22,20 22,40'), P('16,58 22,40 28,58'), P('22,23 28,26 33,18'), A(50,32,36,32)] },
   { n: 'Leg press', a: 'legs', how: 'Push a platform away with your legs',
     d: [M('8,28 18,50 32,50'), M('24,50 24,58'), M('44,20 56,34'), H(10,24), P('12,30 22,47'), P('22,47 36,34 50,27'), A(38,54,50,44)] },
@@ -178,7 +178,7 @@ MORE.push(
   { n: 'Reverse lunge', a: 'legs', how: 'Step back, bend both knees', d: [FLOOR, H(32, 9), P('32,15 30,35'), P('30,35 46,39 46,57'), P('30,35 24,54 11,57'), P('32,19 35,33'), B(35, 36), A(20, 42, 5, 42)] },
   { n: 'Walking lunge', a: 'legs', how: 'Lunge forward, step after step', d: [FLOOR, H(30, 9), P('30,15 28,35'), P('28,35 44,39 44,57'), P('28,35 22,54 9,57'), P('30,19 33,33'), B(33, 36), A(44, 22, 60, 22)] },
   { n: 'Single-leg press', a: 'legs', how: 'Leg press with one leg', d: [M('8,28 18,50 32,50'), M('24,50 24,58'), M('44,20 56,34'), H(10, 24), P('12,30 22,47'), P('22,47 36,34 50,27'), P('22,47 38,48 42,58'), A(48, 52, 58, 42)] },
-  { n: 'Leg press calf raise', a: 'legs', how: 'Straight legs, push with your toes', d: [M('8,28 18,50 32,50'), M('24,50 24,58'), M('46,14 58,32'), H(10, 24), P('12,30 22,47'), P('22,47 48,26 51,21'), A(44, 48, 54, 40)] },
+  { n: 'Leg press calf raise', a: 'legs', how: 'Legs almost straight, push with your toes', d: [M('8,28 18,50 32,50'), M('24,50 24,58'), M('46,14 58,32'), H(10, 24), P('12,30 22,47'), P('22,47 48,26 51,21'), A(44, 48, 54, 40)] },
   { n: 'Standing calf raise', a: 'legs', how: 'Bar on your back, lift your heels', d: [M('20,53 44,53 44,59 20,59 20,53'), H(33, 9), P('32,15 32,34'), P('32,34 32,49 38,51'), W(27, 18, 6), A(55, 52, 55, 34)] },
   { n: 'Cable pull-through', a: 'legs', how: 'Rope between your legs, push hips forward', d: [M('4,6 4,58'), M('4,54 25,43'), H(47, 21), P('41,25 22,32'), P('22,32 28,45 25,58'), P('40,26 26,42'), A(38, 48, 54, 48)] },
 

@@ -19,19 +19,21 @@ export function cleanEntry(e) {
   if (e.s === 'cali') {
     const v = num(e.v, null);
     if (v === null) return null;
-    return { ...base, sk: text(e.sk) || null, name: text(e.name), stepName: text(e.stepName), m: e.m === 'reps' ? 'reps' : 'hold', v, step: Math.round(num(e.step, 0)), sets: num(e.sets, 1) || 1, add: num(e.add, 0) };
+    return { ...base, sk: text(e.sk) in {} ? null : text(e.sk) || null, name: text(e.name), stepName: text(e.stepName), m: e.m === 'reps' ? 'reps' : 'hold', v, step: Math.round(num(e.step, 0)), sets: num(e.sets, 1) || 1, add: num(e.add, 0) };
   }
   if (e.s === 'climb') {
     if (!['flash', 'send', 'try'].includes(e.r)) return null;
     if (text(e.gym)) { // the grade is saved by name; its rank (g) follows from the gym's list
       const g = rankOf(e.gym, e.k);
-      return g === null ? null : { ...base, br: text(e.br) in GYMS[e.gym].branches ? e.br : '', g, st: text(e.st) || null };
+      return g === null ? null : { ...base, br: Object.hasOwn(GYMS[e.gym].branches, text(e.br)) ? e.br : '', g, st: text(e.st) || null };
     }
     if (!Number.isInteger(e.g) || e.g < -1 || e.g > 17) return null;
     return { ...base, st: text(e.st) || null };
   }
   return null;
 }
+
+export const cleanWorkouts = list => (Array.isArray(list) ? list : []).filter(w => w && typeof w.id === 'string' && typeof w.name === 'string' && Array.isArray(w.items) && w.items.length && w.items.every(n => typeof n === 'string'));
 
 // Favourites: lists of exercise names, skill keys and 'gym:branch'. Both copies are kept, without doubles.
 export function mergeFav(...all) {
@@ -59,7 +61,6 @@ export function mergeData(a, b) {
   };
   const entries = newest([...(a?.entries || []), ...(b?.entries || [])].map(cleanEntry)).sort((x, y) =>
     x.d < y.d ? -1 : x.d > y.d ? 1 : (Number(x.t) || 0) - (Number(y.t) || 0));
-  const workouts = newest([...(a?.workouts || []), ...(b?.workouts || [])]) // backups from before workouts have none
-    .filter(w => typeof w.name === 'string' && Array.isArray(w.items) && w.items.length && w.items.every(n => typeof n === 'string'));
+  const workouts = newest([...cleanWorkouts(a?.workouts), ...cleanWorkouts(b?.workouts)]); // backups from before workouts have none
   return { entries, workouts, deleted, fav: mergeFav(a?.fav, b?.fav) };
 }

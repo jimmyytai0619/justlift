@@ -61,6 +61,7 @@ const MACHINES_BASE = [
 /* ---------- free weights and more machines ---------- */
 const B = (x, y) => D(`M${x - 5},${y} H${x + 5}`, 'w'); // dumbbell
 const W = (x, y, r = 7) => C(x, y, r) + C(x, y, 1.5); // barbell seen from the end
+export const draw = { P, M, H, C, D, B, W }; // moves.js draws the second pose of each exercise with these
 const FLOOR = M('6,59 58,59');
 const SIDE = [H(26, 11), P('26,17 26,38'), P('20,58 26,38 32,58')];
 const FRONT = [H(32, 11), P('32,17 32,38'), P('25,58 32,38 39,58')];

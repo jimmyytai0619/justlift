@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 const root = new URL('..', import.meta.url);
-const files = ['index.html', 'app.js', 'merge.js', 'exercises.js', 'gyms.js', 'style.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const files = ['index.html', 'app.js', 'merge.js', 'exercises.js', 'moves.js', 'steps.js', 'gyms.js', 'style.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const list = files.map(f => `  '/${f}': '${createHash('sha256').update(readFileSync(new URL(f, root))).digest('hex').slice(0, 16)}',`).join('\n');
 const sw = new URL('sw.js', root), old = readFileSync(sw, 'utf8');
 const now = old.replace(/const FILES = \{[^]*?\};\n\/\/ release-end/, `const FILES = {\n${list}\n};\n// release-end`);

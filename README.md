@@ -15,6 +15,8 @@ Live: https://just-lift.vercel.app
 | `index.html`, `style.css` | The page and its look |
 | `app.js` | Logging, progress, tips, backup |
 | `exercises.js` | All exercises, skills and climb styles, with their pictures |
+| `moves.js` | The second pose of each exercise, and the code that moves the picture between them |
+| `steps.js` | The "How to do it" steps |
 | `gyms.js` | Bouldering gyms: branches and each gym's own grades |
 | `merge.js` | Checks entries and combines a backup with the log |
 | `sw.js` | Makes the app work offline |

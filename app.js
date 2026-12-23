@@ -1,6 +1,8 @@
 import { mergeData, mergeFav, cleanEntry } from './merge.js';
 import { GYMS, WILD, lowest, rankOf, gradeAt, topRank } from './gyms.js';
 import { AREAS, MACHINES, SKILLS, SKILL_INFO, SKILL_AREAS, STYLES, STYLE_INFO, STYLE_GROUPS, mPic } from './exercises.js';
+import { moveOf, play } from './moves.js';
+import { stepsOf } from './steps.js';
 
 /* ---------- helpers ---------- */
 const KEY = 'pb:v1'; // from the app's first name; never change it or saved logs disappear
@@ -210,6 +212,57 @@ const climbPerDay = entries => {
   return [...m.values()].sort((a, b) => (a.d < b.d ? -1 : 1));
 };
 
+/* ---------- how to do it: moving picture and steps ---------- */
+const PICS = { gym: n => machineFor(n), cali: k => SKILL_INFO[k], climb: s => STYLE_INFO[s] };
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const playPic = (svg, kind, key) => play(svg, PICS[kind](key).d, moveOf[kind](PICS[kind](key).n || key), calm());
+const VIDEO = { gym: n => `${n} how to do`, cali: k => `${SKILLS[k].name} calisthenics tutorial`, climb: s => `${s} climbing technique` };
+const guides = {}; // for each form: what is shown, and if it is open
+// Open the first time; closed once it is in your log, so the form stays short.
+function renderGuide(kind, key, known) {
+  const el = $(`#${{ gym: 'g', cali: 'c', climb: 'k' }[kind]}-guide`), steps = key ? stepsOf(kind, machineFor(key)?.n || key) : null;
+  const g = guides[kind] ||= {};
+  if (g.key !== key) { g.key = key; g.open = !known(); g.drawn = null; }
+  el.classList.toggle('hidden', !steps);
+  el.closest('.logform').classList.toggle('guided', !!steps && g.open);
+  if (!steps || g.drawn === g.open) return;
+  g.drawn = g.open;
+  g.stop?.(); g.stop = null;
+  el.innerHTML = !g.open ? '<button type="button" class="morebtn" aria-expanded="false">How to do it</button>'
+    : `<div class="how">${mPic(PICS[kind](key))}<ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+      <div class="howend"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(VIDEO[kind](key))}" target="_blank" rel="noopener noreferrer">Find a video on YouTube</a><button type="button" aria-expanded="true">Hide</button></div>`;
+  $('button', el).onclick = () => { g.open = !g.open; renderGuide(kind, key, known); $('button', el).focus({ preventScroll: true }); };
+  if (g.open) g.stop = playPic($('svg', el), kind, key);
+}
+const gymGuide = () => renderGuide('gym', $('#g-ex').value, () => gymItems().some(i => i.key === gymKey($('#g-ex').value)));
+const caliGuide = () => renderGuide('cali', skillChosen && $('#c-skill').value !== 'custom' ? $('#c-skill').value : '', () => caliItems().some(i => i.key === $('#c-skill').value));
+const climbGuide = () => renderGuide('climb', $('#k-box').classList.contains('hidden') ? getStyle() || '' : '', () => climbEntries().some(e => e.st === getStyle()));
+// Small pictures move under the mouse, or while a finger holds them. A hold does not choose.
+function wirePreview() {
+  let tile = null, stop = null, timer = 0, held = false, at = null;
+  const end = () => { clearTimeout(timer); stop?.(); stop = tile = null; };
+  const start = b => {
+    end();
+    const kind = b.dataset.n ? 'gym' : b.dataset.k ? 'cali' : 'climb', key = b.dataset.n || b.dataset.k || b.dataset.v;
+    tile = b; stop = playPic($('svg', b), kind, key);
+  };
+  const of = ev => ev.target.closest?.('.mtile, .stile');
+  document.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse') return; const b = of(ev); if (b !== tile) { if (b) start(b); else end(); } });
+  document.documentElement.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') end(); });
+  document.addEventListener('pointerdown', ev => {
+    held = false;
+    if (ev.pointerType === 'mouse') return;
+    end();
+    const b = of(ev); if (!b) return;
+    at = [ev.clientX, ev.clientY];
+    timer = setTimeout(() => { held = true; start(b); }, 350);
+  });
+  document.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' && !held && at && Math.hypot(ev.clientX - at[0], ev.clientY - at[1]) > 10) clearTimeout(timer); });
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, ev => { if (ev.pointerType !== 'mouse') end(); });
+  document.addEventListener('click', ev => { if (held && of(ev)) { ev.preventDefault(); ev.stopPropagation(); } held = false; }, true);
+  document.addEventListener('contextmenu', ev => { if (of(ev) && (held || at)) ev.preventDefault(); });
+}
+
 /* ---------- favourites ---------- */
 const favCount = () => db.fav.gym.length + db.fav.cali.length + db.fav.climb.length;
 const isFav = (kind, key) => db.fav[kind].some(x => gymKey(x) === gymKey(key));
@@ -382,7 +435,7 @@ function renderGym() {
   $('#g-wlabel').textContent = isHelp(name) ? 'Help from the machine (kg)' : m?.bw ? 'Added weight (kg)' : 'Weight (kg)';
   if (name) $('#g-pick').innerHTML = `${m ? mPic(m) : ''}<span><b>${esc(name)}</b><small>${m ? esc(m.how) : 'Your own exercise'}</small></span><em>${open ? 'Close' : 'Change'}</em>`;
   if (open) renderPicker();
-  renderStars();
+  renderStars(); gymGuide();
 }
 const fitWeight = () => $('#g-kg').classList.toggle('long', $('#g-kg').value.length > 4);
 function togglePicker(open = !pickerOpen) {
@@ -573,7 +626,7 @@ function deleteWorkout() {
 
 // "More" buttons hide the optional fields but always show a value that differs from the default.
 function updateMore() {
-  $$('.morebtn').forEach(b => {
+  $$('.morebtn[data-more]').forEach(b => {
     const box = document.getElementById(b.dataset.more), d = $('.date', box).value;
     const open = !box.classList.contains('hidden');
     const set = [validDate(d) && d !== today() ? fmtD(d) : '', box.id === 'g-more' && getRpe() ? `Effort ${getRpe()}` : '', box.id === 'c-more' && num('#c-add') > 0 ? `+${num('#c-add')}kg` : ''].filter(Boolean);
@@ -634,7 +687,7 @@ function wireQuick() {
   $('#w-save').addEventListener('click', saveWorkout);
   $('#w-cancel').addEventListener('click', closeEditor);
   $('#w-del').addEventListener('click', deleteWorkout);
-  $$('.morebtn').forEach(b => b.addEventListener('click', () => { document.getElementById(b.dataset.more).classList.toggle('hidden'); updateMore(); }));
+  $$('.morebtn[data-more]').forEach(b => b.addEventListener('click', () => { document.getElementById(b.dataset.more).classList.toggle('hidden'); updateMore(); }));
   $$('.date').forEach(i => i.addEventListener('change', updateMore));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) rollDay(); });
 }
@@ -661,7 +714,7 @@ function renderSkill(open) {
   const shown = skillArea === 'fav' ? db.fav.cali.filter(k => SKILLS[k]) : Object.keys(SKILL_INFO).filter(k => k === 'custom' || SKILLS[k].area === skillArea);
   $('#c-grid').innerHTML = !open ? '' : shown.map(k =>
     `<button type="button" class="stile${skillChosen && k === cur ? ' on' : ''}${isFav('cali', k) ? ' fav' : ''}" data-k="${k}" aria-pressed="${skillChosen && k === cur}"><b>${esc(skillName(k))}</b>${mPic(SKILL_INFO[k])}</button>`).join('');
-  renderStars();
+  renderStars(); caliGuide();
 }
 function setMetric(m) {
   caliMetric = m;
@@ -1344,6 +1397,7 @@ function init() {
   renderTheme();
   wireSteppers();
   for (const kind in STARS) $(STARS[kind][0]).addEventListener('click', () => toggleFav(kind));
+  wirePreview();
   document.addEventListener('touchstart', () => {}, { passive: true }); // lets iPhone show pressed buttons
 
   // gym
@@ -1400,6 +1454,7 @@ function init() {
     $('#k-box').classList.toggle('hidden', !open);
     btn.setAttribute('aria-expanded', open);
     btn.innerHTML = `${st ? mPic(STYLE_INFO[st]) : ''}<span><b>${st || 'Climb style'}</b><small>${st ? STYLE_INFO[st].how : 'Optional. Shows your weak spots.'}</small></span><em>${open ? 'Close' : st ? 'Change' : 'Choose'}</em>`;
+    climbGuide();
   };
   showStyle(false);
   $('#k-pick').addEventListener('click', () => showStyle($('#k-box').classList.contains('hidden')));

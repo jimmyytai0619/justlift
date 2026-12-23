@@ -232,7 +232,7 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 .mpic .f { stroke: var(--accent); stroke-width: 6; }
 .mpic .a { stroke: var(--text); stroke-width: 2; }
 
-/* climb styles: word, then picture; the picture moves while selected */
+/* the chosen exercise, skill or style */
 .skill { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 20px; padding: 8px 16px 8px 8px; border-radius: 20px; background: var(--surface); text-align: left; }
 .skill svg { flex: none; width: 72px; height: 72px; }
 .skill span { flex: 1; min-width: 0; }
@@ -244,31 +244,34 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 #c-area { margin-top: -8px; }
 .skill.hidden + #c-area { margin-top: 6px; }
 #c-grid [data-k=custom] { order: 1; }
-.on .mv { animation: 1.5s ease-in-out infinite alternate; }
-.on .pull { animation-name: st-pull; }
-.on .slip { animation-name: st-slip; }
-.on .sqr { animation-name: st-sqr; animation-duration: .8s; }
-.on .sql { animation-name: st-sql; animation-duration: .8s; }
-.on .sway { animation-name: st-sway; transform-origin: 30px 20px; }
-.on .up { animation-name: st-up; }
-.on .jump { animation: st-jump 1.5s ease-out infinite; }
-.on .bal { animation-name: st-bal; transform-origin: 32px 58px; }
-.on .lev { animation-name: st-lev; transform-origin: 28px 10px; }
-.on .levdn { animation-name: st-levdn; transform-origin: 28px 10px; }
-.on .flag { animation-name: st-lev; transform-origin: 10px 32px; }
-.on .legs { animation-name: st-lev; transform-origin: 21px 47px; }
-.on .grow31 { animation-name: st-grow; transform-origin: 29px 31px; }
-.on .grow58 { animation-name: st-grow; transform-origin: 29px 58px; }
-.on .hang { animation-name: st-hang; transform-origin: 29px 15px; }
-.on .grow { animation-name: st-grow; }
-.on .tip { animation-name: st-tip; }
-.on .fall { animation-name: st-fall; }
-.on .hold { animation-name: st-hold; }
+.play .mv { animation: 1.5s ease-in-out infinite alternate; }
+.play .pull { animation-name: st-pull; }
+.play .slip { animation-name: st-slip; }
+.play .sqr { animation-name: st-sqr; animation-duration: .8s; }
+.play .sql { animation-name: st-sql; animation-duration: .8s; }
+.play .sway { animation-name: st-sway; transform-origin: 30px 20px; }
+.play .up { animation-name: st-up; }
+.play .jump { animation: st-jump 1.5s ease-out infinite; }
+.play .bal { animation-name: st-bal; transform-origin: 32px 58px; }
+.play .lev { animation-name: st-lev; transform-origin: 28px 10px; }
+.play .levdn { animation-name: st-levdn; transform-origin: 28px 10px; }
+.play .flag { animation-name: st-lev; transform-origin: 10px 32px; }
+.play .legs { animation-name: st-lev; transform-origin: 21px 47px; }
+.play .grow31 { animation-name: st-grow; transform-origin: 29px 31px; }
+.play .grow58 { animation-name: st-grow; transform-origin: 29px 58px; }
+.play .hang { animation-name: st-hang; transform-origin: 29px 15px; }
+.play .grow { animation-name: st-grow; }
+.play .tip { animation-name: st-tip; }
+.play .fall { animation-name: st-fall; }
+.play .hold { animation-name: st-hold; }
+.posed .mv { animation: none; }
+.posed .a { display: none; }
+.play { overflow: visible; }
 @keyframes st-tip { from { transform: rotate(8deg); } to { transform: none; } }
 @keyframes st-fall { from { transform: none; } to { transform: rotate(24deg); } }
 @keyframes st-hold { from { transform: translateY(1.5px); } to { transform: none; } }
 @keyframes st-swing { from { transform: none; } to { transform: rotate(90deg); } }
-.on .swing { animation-name: st-swing; }
+.play .swing { animation-name: st-swing; }
 @keyframes st-bal { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @keyframes st-lev { from { transform: rotate(9deg); } to { transform: none; } }
 @keyframes st-levdn { from { transform: rotate(-9deg); } to { transform: none; } }
@@ -281,6 +284,21 @@ h2.section.first { margin-top: 4px; font-size: 22px; }
 @keyframes st-sway { from { transform: rotate(-3deg); } to { transform: rotate(5deg); } }
 @keyframes st-up { from { transform: translateY(3px); } to { transform: translateY(-2px); } }
 @keyframes st-jump { 0%, 15% { transform: translateY(8px); } 45%, 80% { transform: none; } 100% { transform: translateY(8px); } }
+
+/* how to do it: moving picture and steps */
+.how { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
+.how .mpic { flex: none; width: 136px; height: 136px; }
+.how ol { flex: 1; min-width: 0; margin: 0; padding: 0 0 0 20px; font-size: 15px; line-height: 1.4; }
+.how li { padding-left: 2px; }
+.how li + li { margin-top: 8px; }
+.how li::marker { color: var(--muted); font-weight: 600; }
+.howend { display: flex; justify-content: space-between; margin-bottom: 16px; font-size: 14px; }
+.howend > * { display: flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--muted); }
+.howend button { justify-content: flex-end; }
+.howend a { text-decoration-color: var(--line); text-underline-offset: 3px; }
+.guided .skill:not(#k-where) svg { display: none; }
+.guided .skill:not(#k-where) { padding-left: 16px; }
+.mtile, .stile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 /* history */
 .day { margin-bottom: 20px; }
@@ -407,6 +425,8 @@ table.t td:first-child { white-space: nowrap; }
 .wrow { padding: 6px 0; }
 #w-title:focus { outline: 0; }
 @media (max-width: 359px) {
+  .how { gap: 10px; }
+  .how .mpic { width: 112px; height: 112px; }
   .row2 { gap: 12px; }
   .row2 .stepper input { font-size: 22px; }
   .chips.words { gap: 12px; }
